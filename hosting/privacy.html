@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="How PlayerNumber uses location, saves app data, and requests sports data from ESPN.">
+  <meta name="referrer" content="no-referrer">
+  <title>Privacy Policy · PlayerNumber</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: #fbfaf6;
+      --ink: #1d302e;
+      --text: #394846;
+      --muted: #506461;
+      --link: #09645e;
+      --rule: #d1ded8;
+      --band: #e4eee8;
+      --wash: #f7e5d3;
+      font-family: system-ui, sans-serif;
+      font-size: 100%;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #14201f;
+        --ink: #f5f4eb;
+        --text: #d5ded9;
+        --muted: #b0c5be;
+        --link: #a0ddd2;
+        --rule: #405955;
+        --band: #213b37;
+        --wash: #352e2a;
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--text); line-height: 1.7; }
+    .wrap { width: min(67rem, 100% - clamp(2.5rem, 9vw, 7rem)); margin-inline: auto; }
+    a {
+      color: var(--link);
+      text-underline-offset: .22em;
+      text-decoration-thickness: .08em;
+      transition: color 150ms ease, text-decoration-thickness 150ms ease;
+    }
+    a:hover { text-decoration-thickness: .16em; }
+    a:focus-visible { outline: 2px solid var(--link); outline-offset: 4px; border-radius: 2px; }
+    .skip { position: absolute; inset: .75rem auto auto .75rem; translate: 0 -200%; }
+    .skip:focus { translate: 0; background: var(--paper); padding: .5rem .75rem; z-index: 1; }
+    .masthead {
+      border-block-end: 1px solid var(--rule);
+      background: linear-gradient(110deg, var(--band) 32%, var(--wash));
+    }
+    .masthead .wrap { padding-block: clamp(2.25rem, 7vw, 5.25rem) clamp(2.75rem, 7vw, 5rem); }
+    .brand { color: var(--ink); font-weight: 680; }
+    h1, h2 { margin: 0; font-family: ui-serif, Georgia, serif; font-weight: 500; color: var(--ink); }
+    h1 { font-size: clamp(3rem, 9vw, 6.25rem); line-height: 1.02; letter-spacing: -.052em; margin-block: 1.25rem .9rem; }
+    .date { margin: 0; color: var(--muted); font-size: .9375rem; }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(11rem, 1fr) minmax(0, 2.6fr);
+      column-gap: clamp(2rem, 7vw, 6rem);
+      align-items: start;
+      padding-block: clamp(2rem, 6vw, 4rem) clamp(3.25rem, 8vw, 6rem);
+    }
+    nav { position: sticky; top: 2rem; font-size: .9375rem; }
+    nav h2 { font: 650 .8125rem/1.5 system-ui, sans-serif; }
+    nav ul { list-style: none; padding: 0; margin: .5rem 0 0; }
+    nav a { display: inline-block; min-block-size: 2.75rem; padding-block: .58rem; }
+    article { max-width: 43rem; }
+    article > p { font-size: 1.125rem; margin-top: 0; }
+    section { border-block-start: 1px solid var(--rule); margin-block-start: 1.8rem; padding-block-start: 1.6rem; scroll-margin-top: 1.25rem; }
+    section h2 { font-size: clamp(1.8rem, 4vw, 2.35rem); letter-spacing: -.03em; line-height: 1.12; }
+    section p { margin: .75rem 0 0; }
+    section:target h2 { color: var(--link); }
+    footer { border-block-start: 1px solid var(--rule); color: var(--muted); font-size: .875rem; }
+    footer .wrap { padding-block: 1.25rem; }
+    footer a { display: inline-block; padding-block: .55rem; }
+
+    @media (max-width: 46rem) {
+      .layout { grid-template-columns: 1fr; row-gap: 1.7rem; }
+      nav { position: static; padding-block-end: 1rem; border-block-end: 1px solid var(--rule); }
+      nav ul { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+      .masthead .wrap { animation: appear 300ms ease-out both; }
+      @keyframes appear {
+        from { opacity: 0; translate: 0 .35rem; }
+        to { opacity: 1; translate: 0; }
+      }
+    }
+  </style>
+</head>
+<body id="top">
+  <a class="skip" href="#policy">Skip to policy</a>
+
+  <header class="masthead">
+    <div class="wrap">
+      <div class="brand">PlayerNumber</div>
+      <h1>Privacy Policy</h1>
+      <p class="date">Updated <time datetime="2026-12-06">December 6, 2026</time></p>
+    </div>
+  </header>
+
+  <main class="wrap layout">
+    <nav aria-labelledby="contents">
+      <h2 id="contents">On this page</h2>
+      <ul>
+        <li><a href="#location">Nearby Games and location</a></li>
+        <li><a href="#sports-data">Schedules and rosters</a></li>
+        <li><a href="#storage">App storage and backup</a></li>
+        <li><a href="#retention-and-deletion">Retention and deletion</a></li>
+      </ul>
+    </nav>
+
+    <article id="policy" aria-label="Privacy Policy" tabindex="-1">
+      <p>Amandeep Grewal operates PlayerNumber. For privacy questions or requests, email <a href="mailto:me@amandeep.ca">me@amandeep.ca</a>.</p>
+
+      <section id="location" aria-labelledby="location-heading">
+        <h2 id="location-heading">Nearby Games and location</h2>
+        <p>If you grant location permission, PlayerNumber uses your device’s location while you use matchup selection to show games at or near you. The app calculates distances on your device using arena and stadium locations bundled with the app. Your device coordinates stay on your device and are used in memory for this feature.</p>
+        <p>You can use team selection and jersey-number lookup without enabling location. To turn off Nearby Games location access, revoke PlayerNumber’s location permission in Android settings.</p>
+      </section>
+
+      <section id="sports-data" aria-labelledby="sports-data-heading">
+        <h2 id="sports-data-heading">Schedules and rosters</h2>
+        <p>PlayerNumber fetches schedules and rosters directly from ESPN over HTTPS. Schedule requests specify the sport, league, and date. Roster requests specify the sport, league, and team abbreviation. ESPN receives the IP address used for the connection. It manages its own request logging and retention. See the <a href="https://support.espn.com/hc/en-us/articles/360035445411-Privacy-Policy">privacy policy linked by ESPN</a>.</p>
+        <p>The app uses the jersey number you enter to look up a player on your device. You can use PlayerNumber without creating an account.</p>
+      </section>
+
+      <section id="storage" aria-labelledby="storage-heading">
+        <h2 id="storage-heading">App storage and backup</h2>
+        <p>The app saves your selected teams and caches downloaded rosters in its private app storage so it can reopen your matchup and show previously fetched rosters. Android may back up or restore those files and preferences, depending on your device and backup settings.</p>
+      </section>
+
+      <section id="retention-and-deletion" aria-labelledby="retention-and-deletion-heading">
+        <h2 id="retention-and-deletion-heading">Retention and deletion</h2>
+        <p>Your team selections stay in app storage until you change them or clear the app’s storage. Downloaded rosters remain cached until they are replaced or removed. You can remove local app data through Android settings or by uninstalling PlayerNumber. Use your Android and Google backup settings to manage any system backups.</p>
+        <p>To ask about data handling or request deletion of information I hold, email <a href="mailto:me@amandeep.ca">me@amandeep.ca</a>.</p>
+      </section>
+    </article>
+  </main>
+
+  <footer>
+    <div class="wrap"><a href="#top">Back to top ↑</a></div>
+  </footer>
+</body>
+</html>

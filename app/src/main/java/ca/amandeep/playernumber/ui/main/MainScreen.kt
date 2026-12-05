@@ -61,6 +61,14 @@ fun MainScreen(
             }
         }
     val closeMatchup = popBackStack
+    val openAbout =
+        remember(backStack) {
+            {
+                if (backStack.lastOrNull() == MainDestination.Jersey) {
+                    backStack.add(MainDestination.About)
+                }
+            }
+        }
     val playerNumberState by viewModel.uiState.collectAsStateWithLifecycle()
     val awayTeam by viewModel.awayTeam.collectAsStateWithLifecycle()
     val homeTeam by viewModel.homeTeam.collectAsStateWithLifecycle()
@@ -85,7 +93,11 @@ fun MainScreen(
                         state = playerNumberState,
                         onJerseyInputChange = viewModel::onJerseyInputChange,
                         onTeamSelectorClick = openMatchup,
+                        onAboutClick = openAbout,
                     )
+                }
+                entry<MainDestination.About> {
+                    AboutScreen(onBack = popBackStack)
                 }
             },
     )
@@ -212,4 +224,6 @@ private sealed interface MainDestination {
     data object Jersey : MainDestination
 
     data object Matchup : MainDestination
+
+    data object About : MainDestination
 }

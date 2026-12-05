@@ -8,9 +8,16 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -21,6 +28,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -32,6 +40,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -39,6 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import ca.amandeep.playernumber.R
 import ca.amandeep.playernumber.data.JerseyNumber
 import ca.amandeep.playernumber.data.MlbTeamRefs
 import ca.amandeep.playernumber.data.MlbTeams
@@ -59,8 +69,9 @@ fun PlayerNumberScreen(
     onJerseyInputChange: (String) -> Unit,
     onTeamSelectorClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onAboutClick: (() -> Unit)? = null,
 ) {
-    val actions = rememberPlayerNumberActions(onJerseyInputChange, onTeamSelectorClick)
+    val actions = rememberPlayerNumberActions(onJerseyInputChange, onTeamSelectorClick, onAboutClick)
     PlayerNumberScreenContent(
         state = state,
         actions = actions,
@@ -189,12 +200,37 @@ private fun PlayerNumberTopBar(
                 onPillPosition = onPillPosition,
             )
         },
+        actions = {
+            actions.onAboutClick?.let { onAboutClick -> AboutMenu(onAboutClick) }
+        },
         colors =
             TopAppBarDefaults.topAppBarColors(
                 containerColor = topBarContainerColor,
                 scrolledContainerColor = topBarContainerColor,
             ),
     )
+}
+
+@Composable
+private fun AboutMenu(onAboutClick: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                imageVector = Icons.Default.MoreVert,
+                contentDescription = stringResource(R.string.more_options),
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.about)) },
+                onClick = {
+                    expanded = false
+                    onAboutClick()
+                },
+            )
+        }
+    }
 }
 
 @Composable
@@ -488,17 +524,20 @@ private val SizeBucket.chipSpacing: Dp
 private data class PlayerNumberActions(
     val onJerseyInputChange: (String) -> Unit,
     val onTeamSelectorClick: () -> Unit,
+    val onAboutClick: (() -> Unit)? = null,
 )
 
 @Composable
 private fun rememberPlayerNumberActions(
     onJerseyInputChange: (String) -> Unit,
     onTeamSelectorClick: () -> Unit,
+    onAboutClick: (() -> Unit)?,
 ): PlayerNumberActions =
-    remember(onJerseyInputChange, onTeamSelectorClick) {
+    remember(onJerseyInputChange, onTeamSelectorClick, onAboutClick) {
         PlayerNumberActions(
             onJerseyInputChange = onJerseyInputChange,
             onTeamSelectorClick = onTeamSelectorClick,
+            onAboutClick = onAboutClick,
         )
     }
 
