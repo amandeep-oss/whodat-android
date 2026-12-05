@@ -30,7 +30,7 @@ From the repo root (the script throttles requests for the free tier):
 python scripts/update_team_venues.py
 ```
 
-The script rewrites the Kotlin team files and inserts a `venue = TeamVenue(...)` block for every team.
+The script inserts or replaces a `venue = TeamVenue(...)` block for each team it resolves. It keeps any existing block when a lookup fails, reports the unresolved teams, and exits with status 1 after processing all leagues.
 
 ## Fixing failures or mismatches
 
@@ -79,7 +79,7 @@ If TheSportsDB returns a team but omits its stadium, provide a manual venue over
 
 ## Validate
 
-1. Re-run the script until it prints `All teams updated successfully.`
+1. Review the diff against team or league sources, especially for changes to coordinates. Check the unresolved list for teams that still need a venue update.
 2. Build the project:
 
 ```
@@ -88,7 +88,7 @@ If TheSportsDB returns a team but omits its stadium, provide a manual venue over
 
 ## Notes
 
-- The script is idempotent: it replaces any existing `venue =` block.
+- Re-running the script with the same results produces the same venue blocks.
 - TheSportsDB free tier can return partial results for league listing endpoints, so the script queries each team by name.
 - If a team relocates or renames its venue, update the team list and re-run the script.
 - If you add a new team, add it to the appropriate league list first, then run the script to populate venue data.

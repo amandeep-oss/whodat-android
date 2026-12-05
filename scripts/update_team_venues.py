@@ -7,9 +7,9 @@ import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import urlencode, urlparse
 from urllib.request import Request, urlopen
-from urllib.error import HTTPError
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -21,7 +21,9 @@ REQUEST_DELAY_SEC_BY_HOST = {
 }
 HTTP_RETRY_MAX = 3
 HTTP_RETRY_BACKOFF_SEC = 5.0
+HTTP_TIMEOUT_SEC = 15
 TSDB_API_BASE = "https://www.thesportsdb.com/api/v1/json/123"
+TSDB_RATE_LIMIT_COOLDOWN_SEC = 60
 
 LEAGUES = {
     "NBA": {
@@ -43,9 +45,12 @@ LEAGUES = {
 
 VENUE_COORD_OVERRIDES: dict[str, tuple[float, float]] = {
     # Add overrides as needed: "Venue Name|City|State|Country": (lat, long)
+    # Wikidata's Nu Stadium coordinates point to an earlier proposed site.
+    "Nu Stadium|||United States": (25.792478, -80.259507),
 }
 
 VENUE_SEARCH_OVERRIDES: dict[str, str] = {
+    "Centre Bell": "Bell Centre",
     "EverBank Stadium": "EverBank Field",
     "George M Steinbrenner Field": "George M. Steinbrenner Field",
     "Nissan Stadium Nashville": "Nissan Stadium",
@@ -87,37 +92,57 @@ class VenueInfo:
     long: float
 
 
+class VenueLookupError(Exception):
+    pass
+
+
 class HttpClient:
     def __init__(self) -> None:
         self._last_request_at: dict[str, float] = {}
+        self._rate_limited_hosts: set[str] = set()
 
     def fetch_json(self, url: str) -> dict:
+        host = urlparse(url).netloc
+        if host in self._rate_limited_hosts:
+            raise VenueLookupError(f"{host} skipped after repeated HTTP 429 responses")
+
         attempt = 0
         while True:
-            self._rate_limit(url)
+            self._rate_limit(host)
             req = Request(url, headers={"User-Agent": USER_AGENT})
             try:
-                with urlopen(req) as resp:
-                    return json.load(resp)
+                with urlopen(req, timeout=HTTP_TIMEOUT_SEC) as resp:
+                    data = json.load(resp)
+                if not isinstance(data, dict):
+                    raise VenueLookupError(f"{host} did not return a JSON object")
+                return data
             except HTTPError as error:
-                if error.code != 429 or attempt >= HTTP_RETRY_MAX:
+                if error.code != 429:
+                    raise
+                if attempt >= HTTP_RETRY_MAX:
+                    self._rate_limited_hosts.add(host)
                     raise
                 backoff = HTTP_RETRY_BACKOFF_SEC * (attempt + 1)
+                if host == "www.thesportsdb.com":
+                    backoff = TSDB_RATE_LIMIT_COOLDOWN_SEC
+                retry_after = error.headers.get("Retry-After", "")
+                if retry_after.isdecimal():
+                    backoff = max(backoff, int(retry_after))
+                print(f"{host} returned HTTP 429. Retrying in {backoff:g} seconds.", flush=True)
                 time.sleep(backoff)
                 attempt += 1
 
-    def _rate_limit(self, url: str) -> None:
-        host = urlparse(url).netloc
+    def _rate_limit(self, host: str) -> None:
         delay = REQUEST_DELAY_SEC_BY_HOST.get(host, DEFAULT_REQUEST_DELAY_SEC)
-        now = time.time()
+        now = time.monotonic()
         elapsed = now - self._last_request_at.get(host, 0.0)
         if elapsed < delay:
             time.sleep(delay - elapsed)
-        self._last_request_at[host] = time.time()
+        self._last_request_at[host] = time.monotonic()
 
 
-def normalize(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "", text.lower())
+def normalize(text: str | None) -> str:
+    return re.sub(r"[^a-z0-9]+", "", (text or "").lower())
 
 
 def decode_kotlin_string(value: str) -> str:
@@ -161,35 +186,29 @@ def build_team_search_variants(team_name: str) -> list[str]:
     return variants
 
 
-def select_tsdb_team(teams: list[dict], team_name: str, abbreviation: str) -> dict | None:
-    if not teams:
-        return None
+def select_tsdb_team(teams: list[dict], team_name: str) -> dict | None:
     target = normalize(team_name)
     for team in teams:
-        if normalize(team.get("strTeam", "")) == target:
+        if normalize(team.get("strTeam")) == target:
             return team
     for team in teams:
-        if normalize(team.get("strTeamShort", "")) == target:
+        if normalize(team.get("strTeamShort")) == target:
             return team
-    if abbreviation:
-        for team in teams:
-            if normalize(team.get("strTeamShort", "")) == normalize(abbreviation):
-                return team
     for team in teams:
         alt = team.get("strAlternate") or ""
-        for part in re.split(r"[,/]|\\s+\\|\\s+", alt):
+        for part in re.split(r"[,/|]", alt):
             if normalize(part) == target:
                 return team
-    return teams[0]
+    return None
 
 
-def fetch_tsdb_team(client: HttpClient, team_name: str, abbreviation: str) -> dict | None:
+def fetch_tsdb_team(client: HttpClient, team_name: str) -> dict | None:
     for variant in build_team_search_variants(team_name):
         params = urlencode({"t": variant})
         url = f"{TSDB_API_BASE}/searchteams.php?{params}"
         data = client.fetch_json(url)
         teams = data.get("teams") or []
-        selected = select_tsdb_team(teams, team_name, abbreviation)
+        selected = select_tsdb_team(teams, variant)
         if selected:
             return selected
     return None
@@ -253,9 +272,14 @@ def fetch_wikidata_coords(client: HttpClient, entity_id: str) -> tuple[float, fl
     if not coords:
         return None
     value = coords[0].get("mainsnak", {}).get("datavalue", {}).get("value")
-    if not value:
+    if not isinstance(value, dict):
         return None
-    return value.get("latitude"), value.get("longitude")
+    lat, long = value.get("latitude"), value.get("longitude")
+    if not isinstance(lat, (int, float)) or not isinstance(long, (int, float)):
+        return None
+    if not (-90 <= lat <= 90 and -180 <= long <= 180):
+        return None
+    return lat, long
 
 
 def score_wikidata_result(result: dict, venue_name: str, city: str | None) -> int:
@@ -357,16 +381,18 @@ def build_venue_lines(indent: str, info: VenueInfo) -> list[str]:
 
 
 def update_team_file(path: Path, venue_by_abbr: dict[str, VenueInfo]) -> list[str]:
-    lines = path.read_text().splitlines()
+    original = path.read_text()
     output: list[str] = []
     in_team = False
+    has_existing_venue = False
     skipping_venue = False
     current_abbr: str | None = None
     missing: list[str] = []
 
-    for line in lines:
+    for line in original.splitlines(keepends=True):
         if "Team(" in line:
             in_team = True
+            has_existing_venue = False
             skipping_venue = False
             current_abbr = None
             output.append(line)
@@ -377,36 +403,60 @@ def update_team_file(path: Path, venue_by_abbr: dict[str, VenueInfo]) -> list[st
             if abbr_match:
                 current_abbr = abbr_match.group(1)
 
+            replacement = venue_by_abbr.get(current_abbr) if current_abbr else None
             if re.match(r"\s*venue\s*=", line):
-                skipping_venue = True
-                continue
+                has_existing_venue = True
+                skipping_venue = replacement is not None
+
+            roster_match = re.match(r"(\s*)roster\s*=", line)
+            if roster_match:
+                if replacement is not None:
+                    venue_lines = build_venue_lines(roster_match.group(1), replacement)
+                    output.extend(f"{venue_line}\n" for venue_line in venue_lines)
+                elif not has_existing_venue:
+                    missing.append(current_abbr or "<unknown>")
+                in_team = False
+                skipping_venue = False
 
             if skipping_venue:
-                if re.match(r"\s*roster\s*=", line):
-                    if current_abbr and current_abbr in venue_by_abbr:
-                        indent = re.match(r"(\s*)roster", line).group(1)
-                        output.extend(build_venue_lines(indent, venue_by_abbr[current_abbr]))
-                    else:
-                        missing.append(current_abbr or "<unknown>")
-                    output.append(line)
-                    in_team = False
-                    skipping_venue = False
-                continue
-
-            if re.match(r"\s*roster\s*=", line):
-                if current_abbr and current_abbr in venue_by_abbr:
-                    indent = re.match(r"(\s*)roster", line).group(1)
-                    output.extend(build_venue_lines(indent, venue_by_abbr[current_abbr]))
-                else:
-                    missing.append(current_abbr or "<unknown>")
-                output.append(line)
-                in_team = False
                 continue
 
         output.append(line)
 
-    path.write_text("\n".join(output) + "\n")
+    updated = "".join(output)
+    if updated != original:
+        path.write_text(updated)
     return missing
+
+
+def lookup_venue(
+    client: HttpClient,
+    entry: TeamEntry,
+    venue_cache: dict[str, tuple[float, float]],
+) -> VenueInfo:
+    team = fetch_tsdb_team(client, entry.name)
+    if not team:
+        raise VenueLookupError("no matching team from TheSportsDB")
+
+    override = TEAM_VENUE_OVERRIDES.get(entry.name, {})
+    venue_name = (team.get("strStadium") or "").strip() or override.get("venue")
+    if not venue_name:
+        raise VenueLookupError("venue missing from TheSportsDB")
+
+    city, state, country = parse_stadium_location(team.get("strStadiumLocation"))
+    city = override.get("city") or city
+    state = override.get("state") or state
+    country = override.get("country") or country or team.get("strCountry")
+    venue_key = "|".join([venue_name, city or "", state or "", country or ""])
+    coords = VENUE_COORD_OVERRIDES.get(venue_key) or venue_cache.get(venue_key)
+    if coords is None:
+        search_name = sanitize_venue_name(VENUE_SEARCH_OVERRIDES.get(venue_name, venue_name))
+        coords = resolve_coords(client, search_name, city, state, country)
+        if coords is None:
+            raise VenueLookupError(f"coordinates missing for {venue_key}")
+        venue_cache[venue_key] = coords
+
+    return VenueInfo(venue_name, city, state, country, coords[0], coords[1])
 
 
 def main() -> None:
@@ -422,50 +472,10 @@ def main() -> None:
         unresolved: list[str] = []
 
         for entry in team_entries:
-            team = fetch_tsdb_team(client, entry.name, entry.abbreviation)
-            if not team:
-                unresolved.append(f"{entry.name} ({entry.abbreviation})")
-                continue
-
-            venue_name = (team.get("strStadium") or "").strip()
-            override = TEAM_VENUE_OVERRIDES.get(entry.name)
-            if not venue_name:
-                if override and override.get("venue"):
-                    venue_name = override["venue"] or ""
-                else:
-                    unresolved.append(f"{entry.name} ({entry.abbreviation}) - venue missing")
-                    continue
-
-            city, state, country = parse_stadium_location(team.get("strStadiumLocation"))
-            if not country:
-                country = team.get("strCountry")
-            if override:
-                city = override.get("city") or city
-                state = override.get("state") or state
-                country = override.get("country") or country
-            venue_key = "|".join([venue_name, city or "", state or "", country or ""])
-            search_name = VENUE_SEARCH_OVERRIDES.get(venue_name) or venue_name
-            search_name = sanitize_venue_name(search_name)
-
-            coords = VENUE_COORD_OVERRIDES.get(venue_key)
-            if coords is None:
-                coords = venue_cache.get(venue_key)
-            if coords is None:
-                coords = resolve_coords(client, search_name, city, state, country)
-                if coords:
-                    venue_cache[venue_key] = coords
-            if not coords:
-                unresolved.append(f"{entry.name} ({entry.abbreviation}) - venue {venue_name}")
-                continue
-
-            venue_by_abbr[entry.abbreviation] = VenueInfo(
-                name=venue_name,
-                city=city,
-                state=state,
-                country=country,
-                lat=coords[0],
-                long=coords[1],
-            )
+            try:
+                venue_by_abbr[entry.abbreviation] = lookup_venue(client, entry, venue_cache)
+            except (VenueLookupError, OSError, json.JSONDecodeError) as error:
+                unresolved.append(f"{entry.name} ({entry.abbreviation}) - {error}")
 
         missing = update_team_file(info["file"], venue_by_abbr)
         if unresolved:
@@ -475,14 +485,10 @@ def main() -> None:
                 [f"Missing venue data for abbreviation {abbr}" for abbr in missing]
             )
 
-        print(f"Updated {len(venue_by_abbr)} teams in {info['file'].name}.")
-        if unresolved:
-            print("Unresolved:")
-            for item in unresolved:
-                print(f" - {item}")
+        print(f"Resolved {len(venue_by_abbr)} of {len(team_entries)} venues in {info['file'].name}.")
 
     if overall_missing:
-        print("\nMissing data summary:")
+        print("\nUnresolved venues (existing entries were kept where available):")
         for league, items in overall_missing.items():
             print(f"{league}:")
             for item in items:
