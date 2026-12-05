@@ -1222,8 +1222,8 @@ private val mlbTeamNyy by lazy(LazyThreadSafetyMode.NONE) {
 
 private val mlbTeamAth by lazy(LazyThreadSafetyMode.NONE) {
     Team(
-        name = "Oakland Athletics",
-        nameWidthPercent = 68.9f,
+        name = "Athletics",
+        nameWidthPercent = 34.8f,
         abbreviation = "ATH",
         league = LeagueId.MLB,
         colors =
