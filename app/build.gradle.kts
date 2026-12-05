@@ -13,15 +13,13 @@ apply(plugin = "com.android.compose.screenshot")
 android {
     namespace = "ca.amandeep.playernumber"
     compileSdk {
-        version = release(36) {
-            minorApiLevel = 1
-        }
+        version = release(37)
     }
 
     defaultConfig {
         applicationId = "ca.amandeep.playernumber"
         minSdk = 29
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 1
         versionName = "1.0"
 
@@ -84,10 +82,12 @@ dependencies {
     implementation(AndroidX.compose.ui.graphics)
     implementation(AndroidX.compose.ui.toolingPreview)
     implementation(AndroidX.compose.material3)
-    implementation("androidx.compose.material3.adaptive:adaptive:_")
     implementation(AndroidX.compose.material.icons.extended)
     implementation("androidx.navigation3:navigation3-runtime:_")
     implementation("androidx.navigation3:navigation3-ui:_")
+    implementation("androidx.navigationevent:navigationevent-compose:_")
+    implementation("androidx.savedstate:savedstate-compose:_")
+    implementation("androidx.savedstate:savedstate-ktx:_")
     implementation(AndroidX.compose.ui.text)
     implementation(Square.okHttp3)
     implementation(Square.retrofit2)
