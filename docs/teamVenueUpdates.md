@@ -1,94 +1,25 @@
 # Updating Team Venues
 
-Use this guide whenever a team relocates, changes stadium/arena, or new teams are added. The goal is to keep `Team.venue.name` and `Team.venue.location` accurate in the static team lists.
+PlayerNumber bundles arena and stadium names and coordinates in its Kotlin team lists. When a team moves or a venue changes names, run the venue updater from the repository root.
 
-## What updates the data
-
-We keep venues static in the Kotlin team lists and refresh them with a script:
-
-- Script: `scripts/update_team_venues.py`
-- Venue names: TheSportsDB free API (`searchteams.php` with test key `123`)
-- Coordinates: Wikidata API (search + coordinate lookup)
-
-## Before you run the script
-
-1. Ensure the team list is correct:
-   - Add or update teams in the relevant league file:
-     - `app/src/main/java/ca/amandeep/playernumber/data/NbaTeams.kt`
-     - `app/src/main/java/ca/amandeep/playernumber/data/NhlTeams.kt`
-     - `app/src/main/java/ca/amandeep/playernumber/data/NflTeams.kt`
-     - `app/src/main/java/ca/amandeep/playernumber/data/MlbTeams.kt`
-     - `app/src/main/java/ca/amandeep/playernumber/data/MlsTeams.kt`
-2. Confirm the team abbreviation is correct; the script uses it to update Kotlin blocks after fetching venue data by team name.
-3. If you expect a venue rename or special case (temporary stadium, shared stadium, etc.), be ready to add overrides (see below).
-
-## Run the update
-
-From the repo root (the script throttles requests for the free tier):
-
-```
-python scripts/update_team_venues.py
+```sh
+python3 scripts/update_team_venues.py
 ```
 
-The script inserts or replaces a `venue = TeamVenue(...)` block for each team it resolves. It keeps any existing block when a lookup fails, reports the unresolved teams, and exits with status 1 after processing all leagues.
+The script reads the current venue tables for the [NBA](https://en.wikipedia.org/wiki/List_of_NBA_arenas#Current_arenas), [NHL](https://en.wikipedia.org/wiki/List_of_National_Hockey_League_arenas#Current_arenas), [NFL](https://en.wikipedia.org/wiki/List_of_current_NFL_stadiums#Current), [MLB](https://en.wikipedia.org/wiki/List_of_current_Major_League_Baseball_stadiums#Stadiums), and [MLS](https://en.wikipedia.org/wiki/List_of_Major_League_Soccer_stadiums#Current_stadiums). It fetches primary coordinates from the linked venue articles in batches. [MediaWiki coordinates API](https://www.mediawiki.org/wiki/Extension:GeoData#prop=coordinates)
 
-## Fixing failures or mismatches
+The script writes resolved venue blocks and preserves existing blocks for missing or ambiguous matches, missing coordinates, and request failures. It processes all five leagues and exits with status 1 if any venues remain unresolved. Successful updates are saved even when a run has unresolved venues.
 
-If the script exits with missing data, use these tools:
+## Handling exceptions
 
-### 1) Venue search override
+- If the bundled team name differs from Wikipedia's, add the bundled name and Wikipedia name to `TEAM_ALIASES` in `scripts/update_team_venues.py`.
+- If a linked venue article has missing or incorrect coordinates, add its article title and verified latitude and longitude to `VENUE_COORD_OVERRIDES`.
+- For a new team, add its entry to the corresponding Kotlin team file before running the updater.
 
-If TheSportsDB has a venue name that Wikidata cannot resolve (or resolves to the wrong place), add an override:
+## Reviewing the refresh
 
-- File: `scripts/update_team_venues.py`
-- Map: `VENUE_SEARCH_OVERRIDES`
-- Example:
-  - `"EverBank Stadium" -> "EverBank Field"`
+Review the Git diff, especially venue moves, temporary homes, and large coordinate changes. Verify those changes against team or league sources. Then assemble the debug APKs.
 
-This keeps the stored venue name from TheSportsDB, but uses a different search phrase when looking up coordinates.
-
-### 2) Coordinate override
-
-If Wikidata has no coordinates or a bad result, hardcode coordinates:
-
-- File: `scripts/update_team_venues.py`
-- Map: `VENUE_COORD_OVERRIDES`
-- Key format: `"Venue Name|City|State|Country"`
-- Value format: `(lat, long)`
-
-You can find the key string in the script output, or by checking TheSportsDB venue data for that team.
-
-### 3) Team search override
-
-TheSportsDB search expects certain canonical team names. If the script can’t find a team or returns the wrong team, add a search override:
-
-- File: `scripts/update_team_venues.py`
-- Map: `TEAM_SEARCH_OVERRIDES`
-- Example:
-  - `"Atlanta United FC" -> ["Atlanta United"]`
-  - `"D.C. United" -> ["DC United"]`
-
-### 4) Team venue override (missing stadiums)
-
-If TheSportsDB returns a team but omits its stadium, provide a manual venue override:
-
-- File: `scripts/update_team_venues.py`
-- Map: `TEAM_VENUE_OVERRIDES`
-- Example:
-  - `"Buffalo Sabres" -> {"venue": "KeyBank Center", "city": "Buffalo", "state": "NY", "country": "USA"}`
-
-## Validate
-
-1. Review the diff against team or league sources, especially for changes to coordinates. Check the unresolved list for teams that still need a venue update.
-2. Build the project:
-
-```
+```sh
 ./gradlew assembleDebug --quiet --console=plain
 ```
-
-## Notes
-
-- Re-running the script with the same results produces the same venue blocks.
-- TheSportsDB free tier can return partial results for league listing endpoints, so the script queries each team by name.
-- If a team relocates or renames its venue, update the team list and re-run the script.
-- If you add a new team, add it to the appropriate league list first, then run the script to populate venue data.

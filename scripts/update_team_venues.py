@@ -1,78 +1,54 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
-import codecs
 import json
 import re
 import time
-from dataclasses import dataclass
+import unicodedata
+from codecs import decode
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import urlencode, urlparse
+from urllib.parse import unquote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
+TEAM_DATA = ROOT / "app/src/main/java/ca/amandeep/playernumber/data"
+WIKIPEDIA = "https://en.wikipedia.org"
 
-USER_AGENT = "PlayerNumber/1.0 (contact: team@example.com)"
-DEFAULT_REQUEST_DELAY_SEC = 0.2
-REQUEST_DELAY_SEC_BY_HOST = {
-    "www.thesportsdb.com": 2.2,
-    "www.wikidata.org": 0.2,
-}
+USER_AGENT = "PlayerNumberVenueUpdater/1.0 (https://github.com/amandeep-oss/whodat-android)"
+REQUEST_DELAY_SEC = 1.0
 HTTP_RETRY_MAX = 3
 HTTP_RETRY_BACKOFF_SEC = 5.0
 HTTP_TIMEOUT_SEC = 15
-TSDB_API_BASE = "https://www.thesportsdb.com/api/v1/json/123"
-TSDB_RATE_LIMIT_COOLDOWN_SEC = 60
+COORDINATE_BATCH_SIZE = 50
+
+
+@dataclass(frozen=True)
+class LeagueSource:
+    file: Path
+    article: str
+    section: str
+
 
 LEAGUES = {
-    "NBA": {
-        "file": ROOT / "app/src/main/java/ca/amandeep/playernumber/data/NbaTeams.kt",
-    },
-    "NHL": {
-        "file": ROOT / "app/src/main/java/ca/amandeep/playernumber/data/NhlTeams.kt",
-    },
-    "NFL": {
-        "file": ROOT / "app/src/main/java/ca/amandeep/playernumber/data/NflTeams.kt",
-    },
-    "MLB": {
-        "file": ROOT / "app/src/main/java/ca/amandeep/playernumber/data/MlbTeams.kt",
-    },
-    "MLS": {
-        "file": ROOT / "app/src/main/java/ca/amandeep/playernumber/data/MlsTeams.kt",
-    },
+    "NBA": LeagueSource(TEAM_DATA / "NbaTeams.kt", "List_of_NBA_arenas", "Current_arenas"),
+    "NHL": LeagueSource(TEAM_DATA / "NhlTeams.kt", "List_of_National_Hockey_League_arenas", "Current_arenas"),
+    "NFL": LeagueSource(TEAM_DATA / "NflTeams.kt", "List_of_current_NFL_stadiums", "Current"),
+    "MLB": LeagueSource(TEAM_DATA / "MlbTeams.kt", "List_of_current_Major_League_Baseball_stadiums", "Stadiums"),
+    "MLS": LeagueSource(TEAM_DATA / "MlsTeams.kt", "List_of_Major_League_Soccer_stadiums", "Current_stadiums"),
 }
 
-VENUE_COORD_OVERRIDES: dict[str, tuple[float, float]] = {
-    # Add overrides as needed: "Venue Name|City|State|Country": (lat, long)
-    # Wikidata's Nu Stadium coordinates point to an earlier proposed site.
-    "Nu Stadium|||United States": (25.792478, -80.259507),
-}
+# Keys are the venue article titles linked from the league tables.
+VENUE_COORD_OVERRIDES: dict[str, tuple[float, float]] = {}
 
-VENUE_SEARCH_OVERRIDES: dict[str, str] = {
-    "Centre Bell": "Bell Centre",
-    "EverBank Stadium": "EverBank Field",
-    "George M Steinbrenner Field": "George M. Steinbrenner Field",
-    "Nissan Stadium Nashville": "Nissan Stadium",
-    "Toyota Stadium Dallas": "Toyota Stadium",
-}
-
-TEAM_SEARCH_OVERRIDES: dict[str, list[str]] = {
-    "Atlanta United FC": ["Atlanta United"],
-    "Chicago Fire FC": ["Chicago Fire"],
-    "D.C. United": ["DC United", "D.C United"],
-    "Houston Dynamo FC": ["Houston Dynamo"],
-    "Inter Miami CF": ["Inter Miami", "Inter Miami CF"],
-    "Minnesota United FC": ["Minnesota United"],
-}
-
-TEAM_VENUE_OVERRIDES: dict[str, dict[str, str | None]] = {
-    "Buffalo Sabres": {
-        "venue": "KeyBank Center",
-        "city": "Buffalo",
-        "state": "NY",
-        "country": "USA",
-    },
+# Keys are the bundled team names, values are the names used in Wikipedia's league tables.
+TEAM_ALIASES = {
+    "LAFC": "Los Angeles FC",
+    "Vancouver Whitecaps": "Vancouver Whitecaps FC",
 }
 
 
@@ -85,11 +61,14 @@ class TeamEntry:
 @dataclass(frozen=True)
 class VenueInfo:
     name: str
-    city: str | None
-    state: str | None
-    country: str | None
     lat: float
     long: float
+
+
+@dataclass(frozen=True)
+class WikipediaVenue:
+    name: str
+    article: str
 
 
 class VenueLookupError(Exception):
@@ -98,239 +77,236 @@ class VenueLookupError(Exception):
 
 class HttpClient:
     def __init__(self) -> None:
-        self._last_request_at: dict[str, float] = {}
-        self._rate_limited_hosts: set[str] = set()
+        self._last_request_at = float("-inf")
+        self._rate_limited = False
 
-    def fetch_json(self, url: str) -> dict:
-        host = urlparse(url).netloc
-        if host in self._rate_limited_hosts:
-            raise VenueLookupError(f"{host} skipped after repeated HTTP 429 responses")
+    def fetch(self, path: str) -> str:
+        if self._rate_limited:
+            raise VenueLookupError("Wikipedia skipped after repeated HTTP 429 responses")
 
-        attempt = 0
-        while True:
-            self._rate_limit(host)
-            req = Request(url, headers={"User-Agent": USER_AGENT})
+        request = Request(f"{WIKIPEDIA}{path}", headers={"User-Agent": USER_AGENT})
+        for attempt in range(HTTP_RETRY_MAX + 1):
+            delay = REQUEST_DELAY_SEC - (time.monotonic() - self._last_request_at)
+            if delay > 0:
+                time.sleep(delay)
+            self._last_request_at = time.monotonic()
             try:
-                with urlopen(req, timeout=HTTP_TIMEOUT_SEC) as resp:
-                    data = json.load(resp)
-                if not isinstance(data, dict):
-                    raise VenueLookupError(f"{host} did not return a JSON object")
-                return data
+                with urlopen(request, timeout=HTTP_TIMEOUT_SEC) as response:
+                    return response.read().decode("utf-8")
             except HTTPError as error:
-                if error.code != 429:
+                if error.code not in (429, 503) or attempt == HTTP_RETRY_MAX:
+                    self._rate_limited = error.code == 429
                     raise
-                if attempt >= HTTP_RETRY_MAX:
-                    self._rate_limited_hosts.add(host)
-                    raise
-                backoff = HTTP_RETRY_BACKOFF_SEC * (attempt + 1)
-                if host == "www.thesportsdb.com":
-                    backoff = TSDB_RATE_LIMIT_COOLDOWN_SEC
-                retry_after = error.headers.get("Retry-After", "")
-                if retry_after.isdecimal():
-                    backoff = max(backoff, int(retry_after))
-                print(f"{host} returned HTTP 429. Retrying in {backoff:g} seconds.", flush=True)
-                time.sleep(backoff)
-                attempt += 1
-
-    def _rate_limit(self, host: str) -> None:
-        delay = REQUEST_DELAY_SEC_BY_HOST.get(host, DEFAULT_REQUEST_DELAY_SEC)
-        now = time.monotonic()
-        elapsed = now - self._last_request_at.get(host, 0.0)
-        if elapsed < delay:
-            time.sleep(delay - elapsed)
-        self._last_request_at[host] = time.monotonic()
+                delay = max(
+                    HTTP_RETRY_BACKOFF_SEC * (attempt + 1),
+                    retry_after_seconds(error.headers.get("Retry-After", "")),
+                )
+                print(f"Wikipedia returned HTTP {error.code}. Retrying in {delay:g} seconds.", flush=True)
+                time.sleep(delay)
+        raise AssertionError("HTTP retry loop ended without a response")
 
 
-def normalize(text: str | None) -> str:
-    return re.sub(r"[^a-z0-9]+", "", (text or "").lower())
+def retry_after_seconds(value: str) -> float:
+    if value.isdecimal():
+        return float(value)
+    try:
+        retry_at = parsedate_to_datetime(value)
+    except ValueError:
+        return 0
+    if retry_at.tzinfo is None:
+        retry_at = retry_at.replace(tzinfo=timezone.utc)
+    return (retry_at - datetime.now(timezone.utc)).total_seconds()
+
+
+def normalize(text: str) -> str:
+    folded = unicodedata.normalize("NFKD", text.casefold())
+    return "".join(char for char in folded if char.isascii() and char.isalnum())
 
 
 def decode_kotlin_string(value: str) -> str:
-    try:
-        return codecs.decode(value, "unicode_escape")
-    except Exception:
-        return value
+    return decode(value.encode("ascii", errors="backslashreplace"), "unicode_escape")
 
 
 def escape_kotlin_string(value: str) -> str:
     escaped = []
     for char in value:
-        if char == "\\":
-            escaped.append("\\\\")
-        elif char == "\"":
-            escaped.append("\\\"")
-        elif ord(char) < 32 or ord(char) > 126:
-            escaped.append(f"\\u{ord(char):04X}")
-        else:
+        if char in ('\\', '"', '$'):
+            escaped.append("\\" + char)
+        elif 32 <= ord(char) < 127:
             escaped.append(char)
+        else:
+            utf16 = char.encode("utf-16-be")
+            for index in range(0, len(utf16), 2):
+                code_unit = int.from_bytes(utf16[index : index + 2], "big")
+                escaped.append(f"\\u{code_unit:04X}")
     return "".join(escaped)
 
 
-def build_team_search_variants(team_name: str) -> list[str]:
-    variants: list[str] = []
-    def add(value: str) -> None:
-        value = value.strip()
-        if value and value not in variants:
-            variants.append(value)
-
-    add(team_name)
-    for alt in TEAM_SEARCH_OVERRIDES.get(team_name, []):
-        add(alt)
-    if team_name.endswith(" FC"):
-        add(team_name[:-3].strip())
-    if team_name.endswith(" CF"):
-        add(team_name[:-3].strip())
-    if "D.C." in team_name:
-        add(team_name.replace("D.C.", "DC"))
-    add(re.sub(r"[.'’]", "", team_name))
-    return variants
+@dataclass
+class TableCell:
+    text: list[str] = field(default_factory=list)
+    links: list[tuple[str, str]] = field(default_factory=list)
+    colspan: int = 1
 
 
-def select_tsdb_team(teams: list[dict], team_name: str) -> dict | None:
-    target = normalize(team_name)
-    for team in teams:
-        if normalize(team.get("strTeam")) == target:
-            return team
-    for team in teams:
-        if normalize(team.get("strTeamShort")) == target:
-            return team
-    for team in teams:
-        alt = team.get("strAlternate") or ""
-        for part in re.split(r"[,/|]", alt):
-            if normalize(part) == target:
-                return team
-    return None
+def wikipedia_article(href: str) -> str | None:
+    url = urlsplit(href)
+    if url.fragment or url.query or url.netloc not in ("", "en.wikipedia.org"):
+        return None
+    if url.path.startswith("/wiki/"):
+        path = url.path.removeprefix("/wiki/")
+    elif url.path.startswith("./"):
+        path = url.path.removeprefix("./")
+    else:
+        return None
+    title = unquote(path).replace("_", " ")
+    return title if title and ":" not in title else None
 
 
-def fetch_tsdb_team(client: HttpClient, team_name: str) -> dict | None:
-    for variant in build_team_search_variants(team_name):
-        params = urlencode({"t": variant})
-        url = f"{TSDB_API_BASE}/searchteams.php?{params}"
-        data = client.fetch_json(url)
-        teams = data.get("teams") or []
-        selected = select_tsdb_team(teams, variant)
-        if selected:
-            return selected
-    return None
+class CurrentVenueTables(HTMLParser):
+    def __init__(self, section: str) -> None:
+        super().__init__()
+        self.section = section
+        self.tables: list[list[list[TableCell]]] = []
+        self._in_section = False
+        self._table_depth = 0
+        self._table: list[list[TableCell]] | None = None
+        self._row: list[TableCell] | None = None
+        self._cell: TableCell | None = None
+        self._link: tuple[str, list[str]] | None = None
+
+    def handle_starttag(self, tag: str, attributes: list[tuple[str, str | None]]) -> None:
+        attrs = dict(attributes)
+        if tag in ("h1", "h2", "h3", "h4", "h5", "h6") and self._table_depth == 0:
+            self._in_section = attrs.get("id") == self.section
+        if tag == "span" and attrs.get("id") == self.section:
+            self._in_section = True
+        if not self._in_section:
+            return
+        if tag == "table":
+            self._table_depth += 1
+            classes = (attrs.get("class") or "").split()
+            if self._table_depth == 1 and "wikitable" in classes:
+                self._table = []
+        if self._table_depth != 1 or self._table is None:
+            return
+
+        if tag == "tr":
+            self._row = []
+        elif tag in ("td", "th") and self._row is not None:
+            span = attrs.get("colspan") or "1"
+            self._cell = TableCell(colspan=int(span) if span.isdecimal() else 1)
+        elif tag == "a" and self._cell is not None:
+            title = wikipedia_article(attrs.get("href") or "")
+            if title:
+                self._link = (title, [])
+
+    def handle_data(self, text: str) -> None:
+        if self._table_depth == 1 and self._cell is not None:
+            self._cell.text.append(text)
+            if self._link is not None:
+                self._link[1].append(text)
+
+    def handle_endtag(self, tag: str) -> None:
+        if self._table_depth == 1 and self._table is not None:
+            if tag == "a" and self._link is not None and self._cell is not None:
+                article, text = self._link
+                self._cell.links.append((article, " ".join("".join(text).split())))
+                self._link = None
+            elif tag in ("td", "th") and self._cell is not None and self._row is not None:
+                self._row.extend([self._cell] * self._cell.colspan)
+                self._cell = None
+            elif tag == "tr" and self._row is not None:
+                self._table.append(self._row)
+                self._row = None
+            elif tag == "table":
+                self.tables.append(self._table)
+                self._table = None
+        if tag == "table" and self._table_depth > 0:
+            self._table_depth -= 1
 
 
-def parse_stadium_location(location: str | None) -> tuple[str | None, str | None, str | None]:
-    if not location:
-        return None, None, None
-    parts = [part.strip() for part in location.split(",") if part.strip()]
-    if not parts:
-        return None, None, None
-    city = parts[0]
-    state = parts[1] if len(parts) > 1 else None
-    country = parts[2] if len(parts) > 2 else None
-    return city or None, state or None, country or None
+def parse_league_table(html: str, section: str) -> dict[str, set[WikipediaVenue]]:
+    parser = CurrentVenueTables(section)
+    parser.feed(html)
+    parser.close()
+    for table in parser.tables:
+        for index, row in enumerate(table):
+            headers = [normalize("".join(cell.text)) for cell in row]
+            team_columns = [column for column, value in enumerate(headers) if value in ("team", "teams")]
+            venue_columns = [column for column, value in enumerate(headers) if value in ("name", "arena", "stadium")]
+            if len(team_columns) != 1 or len(venue_columns) != 1 or "location" not in headers:
+                continue
+
+            team_column, venue_column = team_columns[0], venue_columns[0]
+            venues: dict[str, set[WikipediaVenue]] = {}
+            for entry in table[index + 1:]:
+                if len(entry) != len(row):
+                    continue
+                candidates = {
+                    WikipediaVenue(name=name, article=article)
+                    for article, name in entry[venue_column].links
+                    if name
+                }
+                if not candidates:
+                    continue
+                for team_article, team_label in entry[team_column].links:
+                    for team_name in (team_article, team_label):
+                        if team_name:
+                            venues.setdefault(normalize(team_name), set()).update(candidates)
+            if venues:
+                return venues
+    raise VenueLookupError(f"current venues table {section!r} was not found or had no usable rows")
 
 
-def sanitize_venue_name(name: str) -> str:
-    match = re.match(r"^(.*)\s+\([^)]*\)$", name)
-    if match:
-        return match.group(1).strip()
-    return name
-
-
-def build_query(venue_name: str, city: str | None, state: str | None, country: str | None) -> str:
-    parts: list[str] = [venue_name]
-    if city:
-        parts.append(city)
-    if state and (not city or state not in city):
-        parts.append(state)
-    if country and (not city or country not in city):
-        parts.append(country)
-    return " ".join(parts)
-
-
-def search_wikidata(client: HttpClient, query: str) -> list[dict]:
+def fetch_coordinates(client: HttpClient, articles: list[str]) -> dict[str, tuple[float, float]]:
     params = urlencode({
-        "action": "wbsearchentities",
-        "search": query,
-        "language": "en",
+        "action": "query",
+        "prop": "coordinates",
+        "titles": "|".join(articles),
+        "redirects": "1",
         "format": "json",
-        "limit": 5,
+        "formatversion": "2",
+        "coprimary": "primary",
+        "colimit": COORDINATE_BATCH_SIZE,
     })
-    url = f"https://www.wikidata.org/w/api.php?{params}"
-    data = client.fetch_json(url)
-    return data.get("search", [])
+    payload = json.loads(client.fetch(f"/w/api.php?{params}"))
+    query = payload.get("query") if isinstance(payload, dict) else None
+    if not isinstance(query, dict) or not isinstance(query.get("pages"), list):
+        raise VenueLookupError("Wikipedia did not return a coordinates result")
 
-
-def fetch_wikidata_coords(client: HttpClient, entity_id: str) -> tuple[float, float] | None:
-    params = urlencode({
-        "action": "wbgetentities",
-        "ids": entity_id,
-        "props": "claims",
-        "format": "json",
-    })
-    url = f"https://www.wikidata.org/w/api.php?{params}"
-    data = client.fetch_json(url)
-    entity = data.get("entities", {}).get(entity_id, {})
-    claims = entity.get("claims", {})
-    coords = claims.get("P625")
-    if not coords:
-        return None
-    value = coords[0].get("mainsnak", {}).get("datavalue", {}).get("value")
-    if not isinstance(value, dict):
-        return None
-    lat, long = value.get("latitude"), value.get("longitude")
-    if not isinstance(lat, (int, float)) or not isinstance(long, (int, float)):
-        return None
-    if not (-90 <= lat <= 90 and -180 <= long <= 180):
-        return None
-    return lat, long
-
-
-def score_wikidata_result(result: dict, venue_name: str, city: str | None) -> int:
-    label = result.get("label", "")
-    description = result.get("description", "") or ""
-    score = 0
-    if normalize(venue_name) == normalize(label):
-        score += 4
-    elif normalize(venue_name) in normalize(label):
-        score += 2
-    desc_lower = description.lower()
-    if any(word in desc_lower for word in ["stadium", "arena", "ballpark", "field", "park", "venue", "rink"]):
-        score += 1
-    if city:
-        city_token = city.split(",")[0].strip().lower()
-        label_lower = label.lower()
-        if city_token and (city_token in desc_lower or city_token in label_lower):
-            score += 5
-        elif city.lower() in desc_lower:
-            score += 3
-    return score
-
-
-def resolve_coords(
-    client: HttpClient,
-    venue_name: str,
-    city: str | None,
-    state: str | None,
-    country: str | None,
-) -> tuple[float, float] | None:
-    queries = [venue_name]
-    query_with_city = build_query(venue_name, city, None, None)
-    if query_with_city != venue_name:
-        queries.append(query_with_city)
-    query_with_state = build_query(venue_name, city, state, None)
-    if query_with_state not in queries:
-        queries.append(query_with_state)
-    query_with_country = build_query(venue_name, city, state, country)
-    if query_with_country not in queries:
-        queries.append(query_with_country)
-
-    for query in queries:
-        results = search_wikidata(client, query)
-        if not results:
+    aliases = {}
+    for key in ("normalized", "redirects"):
+        mappings = query.get(key, [])
+        if not isinstance(mappings, list):
+            raise VenueLookupError(f"Wikipedia returned invalid {key} titles")
+        for item in mappings:
+            if isinstance(item, dict) and isinstance(item.get("from"), str) and isinstance(item.get("to"), str):
+                aliases[item["from"]] = item["to"]
+    positions: dict[str, tuple[float, float]] = {}
+    for page in query["pages"]:
+        if not isinstance(page, dict) or not isinstance(page.get("title"), str):
             continue
-        ranked = sorted(results, key=lambda r: score_wikidata_result(r, venue_name, city), reverse=True)
-        for result in ranked:
-            coords = fetch_wikidata_coords(client, result["id"])
-            if coords:
-                return coords
-    return None
+        coords = page.get("coordinates")
+        if not isinstance(coords, list) or len(coords) != 1:
+            continue
+        point = coords[0]
+        if not isinstance(point, dict) or point.get("globe") != "earth":
+            continue
+        lat, lon = point.get("lat"), point.get("lon")
+        if type(lat) in (int, float) and type(lon) in (int, float) and -90 <= lat <= 90 and -180 <= lon <= 180:
+            positions[page["title"]] = (lat, lon)
+
+    matched = {}
+    for article in articles:
+        title = article
+        seen = set()
+        while title in aliases and title not in seen:
+            seen.add(title)
+            title = aliases[title]
+        if title in positions:
+            matched[article] = positions[title]
+    return matched
 
 
 def parse_team_entries(path: Path) -> list[TeamEntry]:
@@ -429,70 +405,60 @@ def update_team_file(path: Path, venue_by_abbr: dict[str, VenueInfo]) -> list[st
     return missing
 
 
-def lookup_venue(
-    client: HttpClient,
-    entry: TeamEntry,
-    venue_cache: dict[str, tuple[float, float]],
-) -> VenueInfo:
-    team = fetch_tsdb_team(client, entry.name)
-    if not team:
-        raise VenueLookupError("no matching team from TheSportsDB")
-
-    override = TEAM_VENUE_OVERRIDES.get(entry.name, {})
-    venue_name = (team.get("strStadium") or "").strip() or override.get("venue")
-    if not venue_name:
-        raise VenueLookupError("venue missing from TheSportsDB")
-
-    city, state, country = parse_stadium_location(team.get("strStadiumLocation"))
-    city = override.get("city") or city
-    state = override.get("state") or state
-    country = override.get("country") or country or team.get("strCountry")
-    venue_key = "|".join([venue_name, city or "", state or "", country or ""])
-    coords = VENUE_COORD_OVERRIDES.get(venue_key) or venue_cache.get(venue_key)
-    if coords is None:
-        search_name = sanitize_venue_name(VENUE_SEARCH_OVERRIDES.get(venue_name, venue_name))
-        coords = resolve_coords(client, search_name, city, state, country)
-        if coords is None:
-            raise VenueLookupError(f"coordinates missing for {venue_key}")
-        venue_cache[venue_key] = coords
-
-    return VenueInfo(venue_name, city, state, country, coords[0], coords[1])
-
-
 def main() -> None:
     client = HttpClient()
-    overall_missing: dict[str, list[str]] = {}
-    venue_cache: dict[str, tuple[float, float]] = {}
+    teams = {league: parse_team_entries(source.file) for league, source in LEAGUES.items()}
+    matched: dict[str, dict[TeamEntry, WikipediaVenue]] = {league: {} for league in LEAGUES}
+    unresolved: dict[str, list[str]] = {league: [] for league in LEAGUES}
 
-    for league_name, info in LEAGUES.items():
-        print(f"\n== {league_name} ==")
-        team_entries = parse_team_entries(info["file"])
+    for league, source in LEAGUES.items():
+        try:
+            venues = parse_league_table(client.fetch(f"/wiki/{source.article}"), source.section)
+        except (VenueLookupError, OSError, ValueError) as error:
+            unresolved[league].append(f"Could not read {source.article}: {error}")
+            continue
 
+        for team in teams[league]:
+            alias = TEAM_ALIASES.get(team.name, team.name)
+            candidates = venues.get(normalize(team.name), set()) | venues.get(normalize(alias), set())
+            if len(candidates) == 1:
+                matched[league][team] = next(iter(candidates))
+            else:
+                reason = "no current venue match" if not candidates else "multiple current venue matches"
+                unresolved[league].append(f"{team.name} ({team.abbreviation}) - {reason}")
+
+    all_articles = {venue.article for matches in matched.values() for venue in matches.values()}
+    articles = sorted(all_articles - VENUE_COORD_OVERRIDES.keys())
+    coordinates = VENUE_COORD_OVERRIDES.copy()
+    coordinate_errors: dict[str, str] = {}
+    for offset in range(0, len(articles), COORDINATE_BATCH_SIZE):
+        batch = articles[offset:offset + COORDINATE_BATCH_SIZE]
+        try:
+            coordinates.update(fetch_coordinates(client, batch))
+        except (VenueLookupError, OSError, ValueError) as error:
+            coordinate_errors.update(dict.fromkeys(batch, f"coordinate lookup failed: {error}"))
+
+    for league, source in LEAGUES.items():
         venue_by_abbr: dict[str, VenueInfo] = {}
-        unresolved: list[str] = []
+        for team, venue in matched[league].items():
+            coords = coordinates.get(venue.article)
+            if coords is None:
+                reason = coordinate_errors.get(venue.article, "no primary coordinates")
+                unresolved[league].append(f"{team.name} ({team.abbreviation}) - {venue.article}: {reason}")
+            else:
+                venue_by_abbr[team.abbreviation] = VenueInfo(venue.name, *coords)
 
-        for entry in team_entries:
-            try:
-                venue_by_abbr[entry.abbreviation] = lookup_venue(client, entry, venue_cache)
-            except (VenueLookupError, OSError, json.JSONDecodeError) as error:
-                unresolved.append(f"{entry.name} ({entry.abbreviation}) - {error}")
+        missing = update_team_file(source.file, venue_by_abbr)
+        unresolved[league].extend(f"Missing venue data for abbreviation {abbr}" for abbr in missing)
+        print(f"{league}: resolved {len(venue_by_abbr)} of {len(teams[league])} venues in {source.file.name}.")
 
-        missing = update_team_file(info["file"], venue_by_abbr)
-        if unresolved:
-            overall_missing[league_name] = unresolved
-        if missing:
-            overall_missing.setdefault(league_name, []).extend(
-                [f"Missing venue data for abbreviation {abbr}" for abbr in missing]
-            )
-
-        print(f"Resolved {len(venue_by_abbr)} of {len(team_entries)} venues in {info['file'].name}.")
-
-    if overall_missing:
+    if any(unresolved.values()):
         print("\nUnresolved venues (existing entries were kept where available):")
-        for league, items in overall_missing.items():
-            print(f"{league}:")
-            for item in items:
-                print(f" - {item}")
+        for league, items in unresolved.items():
+            if items:
+                print(f"{league}:")
+                for item in items:
+                    print(f" - {item}")
         raise SystemExit(1)
 
     print("\nAll teams updated successfully.")
