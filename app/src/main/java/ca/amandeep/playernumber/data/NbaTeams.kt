@@ -970,11 +970,11 @@ private val nbaTeamPhi by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "Wells Fargo Center",
+                name = "Xfinity Mobile Arena",
                 location =
                     VenueLocation(
-                        lat = 39.744600,
-                        long = -104.985000,
+                        lat = 39.901150,
+                        long = -75.171970,
                     ),
             ),
         roster =
@@ -1012,7 +1012,7 @@ private val nbaTeamPhx by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "PHX Arena",
+                name = "Mortgage Matchup Center",
                 location =
                     VenueLocation(
                         lat = 33.445833,

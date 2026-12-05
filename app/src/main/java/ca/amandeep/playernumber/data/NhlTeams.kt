@@ -389,7 +389,7 @@ private val nhlTeamCol by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "Pepsi Center",
+                name = "Ball Arena",
                 location =
                     VenueLocation(
                         lat = 39.748611,
@@ -654,7 +654,7 @@ private val nhlTeamFla by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "BB&T Center",
+                name = "Amerant Bank Arena",
                 location =
                     VenueLocation(
                         lat = 26.158333,
@@ -807,11 +807,11 @@ private val nhlTeamMtl by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "Centre Bell",
+                name = "Bell Centre",
                 location =
                     VenueLocation(
-                        lat = 46.418131,
-                        long = -63.808561,
+                        lat = 45.496111,
+                        long = -73.569444,
                     ),
             ),
         roster =
@@ -969,11 +969,11 @@ private val nhlTeamNyi by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "Nassau Coliseum",
+                name = "UBS Arena",
                 location =
                     VenueLocation(
-                        lat = 40.722778,
-                        long = -73.590556,
+                        lat = 40.712094,
+                        long = -73.727157,
                     ),
             ),
         roster =
@@ -1402,7 +1402,7 @@ private val nhlTeamTb by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "Amalie Arena",
+                name = "Benchmark International Arena",
                 location =
                     VenueLocation(
                         lat = 27.942778,

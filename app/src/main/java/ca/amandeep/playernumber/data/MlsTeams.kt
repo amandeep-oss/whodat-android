@@ -324,7 +324,7 @@ private val mlsTeamClb by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "Lower.com Field",
+                name = "ScottsMiracle-Gro Field",
                 location =
                     VenueLocation(
                         lat = 39.968460,
@@ -473,7 +473,7 @@ private val mlsTeamDal by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "Toyota Stadium Dallas",
+                name = "Toyota Stadium",
                 location =
                     VenueLocation(
                         lat = 33.154458,
@@ -575,11 +575,11 @@ private val mlsTeamMia by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "Chase Stadium",
+                name = "Nu Stadium",
                 location =
                     VenueLocation(
-                        lat = 26.193056,
-                        long = -80.161111,
+                        lat = 25.792478,
+                        long = -80.259507,
                     ),
             ),
         roster =
@@ -1376,7 +1376,7 @@ private val mlsTeamSkc by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "Children's Mercy Park",
+                name = "Sporting Park",
                 location =
                     VenueLocation(
                         lat = 39.121800,

@@ -331,8 +331,8 @@ private val nflTeamBuf by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Highmark Stadium",
                 location =
                     VenueLocation(
-                        lat = 42.773611,
-                        long = -78.786944,
+                        lat = 42.772972,
+                        long = -78.792194,
                     ),
             ),
         roster =
@@ -1238,7 +1238,7 @@ private val nflTeamHou by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "NRG Stadium",
+                name = "Reliant Stadium",
                 location =
                     VenueLocation(
                         lat = 29.684722,
@@ -3046,7 +3046,7 @@ private val nflTeamTen by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "Nissan Stadium Nashville",
+                name = "Nissan Stadium",
                 location =
                     VenueLocation(
                         lat = 36.166389,

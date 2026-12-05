@@ -332,7 +332,7 @@ private val mlbTeamChw by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "Guaranteed Rate Field",
+                name = "Rate Field",
                 location =
                     VenueLocation(
                         lat = 41.830000,
@@ -654,7 +654,7 @@ private val mlbTeamHou by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "Minute Maid Park",
+                name = "Daikin Park",
                 location =
                     VenueLocation(
                         lat = 29.756944,
@@ -786,7 +786,7 @@ private val mlbTeamLaa by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "Angel Stadium of Anaheim",
+                name = "Angel Stadium",
                 location =
                     VenueLocation(
                         lat = 33.800278,
@@ -849,7 +849,7 @@ private val mlbTeamLad by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "Dodger Stadium",
+                name = "UNIQLO Field at Dodger Stadium",
                 location =
                     VenueLocation(
                         lat = 34.073611,
@@ -915,7 +915,7 @@ private val mlbTeamMia by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "LoanDepot Park",
+                name = "loanDepot park",
                 location =
                     VenueLocation(
                         lat = 25.778056,
@@ -1619,7 +1619,7 @@ private val mlbTeamStl by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "Busch Stadium (III)",
+                name = "Busch Stadium",
                 location =
                     VenueLocation(
                         lat = 38.622500,
@@ -1685,11 +1685,11 @@ private val mlbTeamTb by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "George M Steinbrenner Field",
+                name = "Tropicana Field",
                 location =
                     VenueLocation(
-                        lat = 27.980278,
-                        long = -82.506667,
+                        lat = 27.767778,
+                        long = -82.652500,
                     ),
             ),
         roster =
