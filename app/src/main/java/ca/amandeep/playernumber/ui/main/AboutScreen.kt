@@ -29,6 +29,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -88,7 +90,8 @@ internal fun AboutScreen(onBack: () -> Unit) {
                         Image(
                             painter = painterResource(R.drawable.splash_screen_icon_image),
                             contentDescription = null,
-                            modifier = Modifier.size(56.dp),
+                            // The splash bitmap has transparent padding around the jersey.
+                            modifier = Modifier.size(56.dp).clipToBounds().scale(2.5f),
                         )
                         Text(
                             text = stringResource(R.string.app_name),
