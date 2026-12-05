@@ -60,8 +60,8 @@ private val nbaTeamBos by lazy(LazyThreadSafetyMode.NONE) {
                 name = "TD Garden",
                 location =
                     VenueLocation(
-                        lat = 42.366303,
-                        long = -71.062228,
+                        lat = 42.366389,
+                        long = -71.062222,
                     ),
             ),
         roster =
@@ -103,8 +103,8 @@ private val nbaTeamBkn by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Barclays Center",
                 location =
                     VenueLocation(
-                        lat = 40.682650,
-                        long = -73.974689,
+                        lat = 40.682661,
+                        long = -73.975225,
                     ),
             ),
         roster =
@@ -364,8 +364,8 @@ private val nbaTeamDet by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Little Caesars Arena",
                 location =
                     VenueLocation(
-                        lat = 42.341200,
-                        long = -83.054900,
+                        lat = 42.341111,
+                        long = -83.055000,
                     ),
             ),
         roster =
@@ -408,8 +408,8 @@ private val nbaTeamGs by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Chase Center",
                 location =
                     VenueLocation(
-                        lat = 37.767833,
-                        long = -122.387389,
+                        lat = 37.768056,
+                        long = -122.387500,
                     ),
             ),
         roster =
@@ -540,8 +540,8 @@ private val nbaTeamLac by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Intuit Dome",
                 location =
                     VenueLocation(
-                        lat = 33.945127,
-                        long = -118.343102,
+                        lat = 33.945100,
+                        long = -118.343100,
                     ),
             ),
         roster =
@@ -712,8 +712,8 @@ private val nbaTeamMil by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Fiserv Forum",
                 location =
                     VenueLocation(
-                        lat = 43.045100,
-                        long = -87.918200,
+                        lat = 43.045028,
+                        long = -87.918167,
                     ),
             ),
         roster =
@@ -973,8 +973,8 @@ private val nbaTeamPhi by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Xfinity Mobile Arena",
                 location =
                     VenueLocation(
-                        lat = 39.901150,
-                        long = -75.171970,
+                        lat = 39.901111,
+                        long = -75.171944,
                     ),
             ),
         roster =
@@ -1102,8 +1102,8 @@ private val nbaTeamSac by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Golden 1 Center",
                 location =
                     VenueLocation(
-                        lat = 38.580000,
-                        long = -121.500000,
+                        lat = 38.580361,
+                        long = -121.499611,
                     ),
             ),
         roster =

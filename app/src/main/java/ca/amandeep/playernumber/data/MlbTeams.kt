@@ -83,8 +83,8 @@ private val mlbTeamAtl by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Truist Park",
                 location =
                     VenueLocation(
-                        lat = 33.891200,
-                        long = -84.468300,
+                        lat = 33.890000,
+                        long = -84.468000,
                     ),
             ),
         roster =
@@ -214,7 +214,7 @@ private val mlbTeamBos by lazy(LazyThreadSafetyMode.NONE) {
                 location =
                     VenueLocation(
                         lat = 42.346389,
-                        long = -71.097500,
+                        long = -71.097778,
                     ),
             ),
         roster =
@@ -398,8 +398,8 @@ private val mlbTeamCin by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Great American Ball Park",
                 location =
                     VenueLocation(
-                        lat = 39.097222,
-                        long = -84.506944,
+                        lat = 39.097500,
+                        long = -84.506667,
                     ),
             ),
         roster =
@@ -722,8 +722,8 @@ private val mlbTeamKc by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Kauffman Stadium",
                 location =
                     VenueLocation(
-                        lat = 39.051389,
-                        long = -94.480556,
+                        lat = 39.051400,
+                        long = -94.480600,
                     ),
             ),
         roster =
@@ -849,7 +849,7 @@ private val mlbTeamLad by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "UNIQLO Field at Dodger Stadium",
+                name = "Dodger Stadium",
                 location =
                     VenueLocation(
                         lat = 34.073611,
@@ -915,7 +915,7 @@ private val mlbTeamMia by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "loanDepot park",
+                name = "LoanDepot Park",
                 location =
                     VenueLocation(
                         lat = 25.778056,
@@ -1110,8 +1110,8 @@ private val mlbTeamNym by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Citi Field",
                 location =
                     VenueLocation(
-                        lat = 40.756986,
-                        long = -73.845783,
+                        lat = 40.756944,
+                        long = -73.845833,
                     ),
             ),
         roster =
@@ -1175,8 +1175,8 @@ private val mlbTeamNyy by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Yankee Stadium",
                 location =
                     VenueLocation(
-                        lat = 40.829569,
-                        long = -73.926392,
+                        lat = 40.829167,
+                        long = -73.926389,
                     ),
             ),
         roster =
@@ -1302,7 +1302,7 @@ private val mlbTeamPhi by lazy(LazyThreadSafetyMode.NONE) {
                 location =
                     VenueLocation(
                         lat = 39.905833,
-                        long = -75.166667,
+                        long = -75.166389,
                     ),
             ),
         roster =
@@ -1429,8 +1429,8 @@ private val mlbTeamSd by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Petco Park",
                 location =
                     VenueLocation(
-                        lat = 32.707333,
-                        long = -117.156944,
+                        lat = 32.707300,
+                        long = -117.156600,
                     ),
             ),
         roster =
@@ -1491,8 +1491,8 @@ private val mlbTeamSf by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Oracle Park",
                 location =
                     VenueLocation(
-                        lat = 37.778333,
-                        long = -122.389444,
+                        lat = 37.778611,
+                        long = -122.389167,
                     ),
             ),
         roster =
@@ -1558,8 +1558,8 @@ private val mlbTeamSea by lazy(LazyThreadSafetyMode.NONE) {
                 name = "T-Mobile Park",
                 location =
                     VenueLocation(
-                        lat = 47.591389,
-                        long = -122.332500,
+                        lat = 47.591000,
+                        long = -122.333000,
                     ),
             ),
         roster =
@@ -1688,8 +1688,8 @@ private val mlbTeamTb by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Tropicana Field",
                 location =
                     VenueLocation(
-                        lat = 27.767778,
-                        long = -82.652500,
+                        lat = 27.768333,
+                        long = -82.653333,
                     ),
             ),
         roster =
@@ -1754,7 +1754,7 @@ private val mlbTeamTex by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Globe Life Field",
                 location =
                     VenueLocation(
-                        lat = 32.747361,
+                        lat = 32.747500,
                         long = -97.084167,
                     ),
             ),
@@ -1878,8 +1878,8 @@ private val mlbTeamWsh by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Nationals Park",
                 location =
                     VenueLocation(
-                        lat = 38.872500,
-                        long = -77.007778,
+                        lat = 38.872778,
+                        long = -77.007500,
                     ),
             ),
         roster =

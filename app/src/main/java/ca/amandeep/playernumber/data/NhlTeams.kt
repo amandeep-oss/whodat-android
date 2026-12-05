@@ -124,8 +124,8 @@ private val nhlTeamBos by lazy(LazyThreadSafetyMode.NONE) {
                 name = "TD Garden",
                 location =
                     VenueLocation(
-                        lat = 42.366303,
-                        long = -71.062228,
+                        lat = 42.366389,
+                        long = -71.062222,
                     ),
             ),
         roster =
@@ -551,8 +551,8 @@ private val nhlTeamDet by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Little Caesars Arena",
                 location =
                     VenueLocation(
-                        lat = 42.341200,
-                        long = -83.054900,
+                        lat = 42.341111,
+                        long = -83.055000,
                     ),
             ),
         roster =
@@ -972,8 +972,8 @@ private val nhlTeamNyi by lazy(LazyThreadSafetyMode.NONE) {
                 name = "UBS Arena",
                 location =
                     VenueLocation(
-                        lat = 40.712094,
-                        long = -73.727157,
+                        lat = 40.711790,
+                        long = -73.726040,
                     ),
             ),
         roster =
@@ -1132,8 +1132,8 @@ private val nhlTeamPhi by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Xfinity Mobile Arena",
                 location =
                     VenueLocation(
-                        lat = 39.901150,
-                        long = -75.171970,
+                        lat = 39.901111,
+                        long = -75.171944,
                     ),
             ),
         roster =
@@ -1184,8 +1184,8 @@ private val nhlTeamPit by lazy(LazyThreadSafetyMode.NONE) {
                 name = "PPG Paints Arena",
                 location =
                     VenueLocation(
-                        lat = 40.439400,
-                        long = -79.989200,
+                        lat = 40.439444,
+                        long = -79.989167,
                     ),
             ),
         roster =
@@ -1239,7 +1239,7 @@ private val nhlTeamSj by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "SAP Center at San Jose",
+                name = "SAP Center",
                 location =
                     VenueLocation(
                         lat = 37.332778,
@@ -1299,8 +1299,8 @@ private val nhlTeamSea by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Climate Pledge Arena",
                 location =
                     VenueLocation(
-                        lat = 47.622222,
-                        long = -122.354167,
+                        lat = 47.622000,
+                        long = -122.354000,
                     ),
             ),
         roster =
@@ -1566,8 +1566,8 @@ private val nhlTeamVgk by lazy(LazyThreadSafetyMode.NONE) {
                 name = "T-Mobile Arena",
                 location =
                     VenueLocation(
-                        lat = 36.102917,
-                        long = -115.178361,
+                        lat = 36.102778,
+                        long = -115.178333,
                     ),
             ),
         roster =

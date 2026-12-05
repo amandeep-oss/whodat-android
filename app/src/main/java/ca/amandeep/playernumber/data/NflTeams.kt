@@ -18,8 +18,8 @@ private val nflTeamAri by lazy(LazyThreadSafetyMode.NONE) {
                 name = "State Farm Stadium",
                 location =
                     VenueLocation(
-                        lat = 33.527500,
-                        long = -112.262500,
+                        lat = 33.528000,
+                        long = -112.263000,
                     ),
             ),
         roster =
@@ -128,8 +128,8 @@ private val nflTeamAtl by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Mercedes-Benz Stadium",
                 location =
                     VenueLocation(
-                        lat = 33.755278,
-                        long = -84.400833,
+                        lat = 33.755556,
+                        long = -84.400000,
                     ),
             ),
         roster =
@@ -331,8 +331,8 @@ private val nflTeamBuf by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Highmark Stadium",
                 location =
                     VenueLocation(
-                        lat = 42.772972,
-                        long = -78.792194,
+                        lat = 42.773056,
+                        long = -78.792222,
                     ),
             ),
         roster =
@@ -535,8 +535,8 @@ private val nflTeamChi by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Soldier Field",
                 location =
                     VenueLocation(
-                        lat = 41.862500,
-                        long = -87.616667,
+                        lat = 41.862300,
+                        long = -87.616700,
                     ),
             ),
         roster =
@@ -632,8 +632,8 @@ private val nflTeamCin by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Paycor Stadium",
                 location =
                     VenueLocation(
-                        lat = 39.095444,
-                        long = -84.516039,
+                        lat = 39.095000,
+                        long = -84.516000,
                     ),
             ),
         roster =
@@ -833,8 +833,8 @@ private val nflTeamDal by lazy(LazyThreadSafetyMode.NONE) {
                 name = "AT&T Stadium",
                 location =
                     VenueLocation(
-                        lat = 32.747690,
-                        long = -97.092880,
+                        lat = 32.747778,
+                        long = -97.092778,
                     ),
             ),
         roster =
@@ -1538,7 +1538,7 @@ private val nflTeamKc by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "GEHA Field at Arrowhead Stadium",
+                name = "Arrowhead Stadium",
                 location =
                     VenueLocation(
                         lat = 39.048889,
@@ -1648,8 +1648,8 @@ private val nflTeamLv by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Allegiant Stadium",
                 location =
                     VenueLocation(
-                        lat = 36.090778,
-                        long = -115.183000,
+                        lat = 36.090556,
+                        long = -115.183889,
                     ),
             ),
         roster =
@@ -1743,8 +1743,8 @@ private val nflTeamLac by lazy(LazyThreadSafetyMode.NONE) {
                 name = "SoFi Stadium",
                 location =
                     VenueLocation(
-                        lat = 33.950400,
-                        long = -118.338000,
+                        lat = 33.953000,
+                        long = -118.339000,
                     ),
             ),
         roster =
@@ -1843,8 +1843,8 @@ private val nflTeamLar by lazy(LazyThreadSafetyMode.NONE) {
                 name = "SoFi Stadium",
                 location =
                     VenueLocation(
-                        lat = 33.950400,
-                        long = -118.338000,
+                        lat = 33.953000,
+                        long = -118.339000,
                     ),
             ),
         roster =
@@ -2041,8 +2041,8 @@ private val nflTeamMin by lazy(LazyThreadSafetyMode.NONE) {
                 name = "U.S. Bank Stadium",
                 location =
                     VenueLocation(
-                        lat = 44.973889,
-                        long = -93.258056,
+                        lat = 44.974000,
+                        long = -93.258000,
                     ),
             ),
         roster =
@@ -2138,8 +2138,8 @@ private val nflTeamNe by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Gillette Stadium",
                 location =
                     VenueLocation(
-                        lat = 42.090944,
-                        long = -71.264344,
+                        lat = 42.091000,
+                        long = -71.264000,
                     ),
             ),
         roster =
@@ -2545,8 +2545,8 @@ private val nflTeamPhi by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Lincoln Financial Field",
                 location =
                     VenueLocation(
-                        lat = 39.900890,
-                        long = -75.167760,
+                        lat = 39.900833,
+                        long = -75.167500,
                     ),
             ),
         roster =
@@ -2745,7 +2745,7 @@ private val nflTeamSf by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Levi's Stadium",
                 location =
                     VenueLocation(
-                        lat = 37.403400,
+                        lat = 37.403000,
                         long = -121.970000,
                     ),
             ),
@@ -2850,8 +2850,8 @@ private val nflTeamSea by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Lumen Field",
                 location =
                     VenueLocation(
-                        lat = 47.595278,
-                        long = -122.331667,
+                        lat = 47.595200,
+                        long = -122.331600,
                     ),
             ),
         roster =

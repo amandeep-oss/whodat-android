@@ -18,8 +18,8 @@ private val mlsTeamAtl by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Mercedes-Benz Stadium",
                 location =
                     VenueLocation(
-                        lat = 33.755278,
-                        long = -84.400833,
+                        lat = 33.755556,
+                        long = -84.400000,
                     ),
             ),
         roster =
@@ -70,8 +70,8 @@ private val mlsTeamAtx by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Q2 Stadium",
                 location =
                     VenueLocation(
-                        lat = 30.388206,
-                        long = -97.719837,
+                        lat = 30.387700,
+                        long = -97.719500,
                     ),
             ),
         roster =
@@ -119,7 +119,7 @@ private val mlsTeamMtl by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "Stade Saputo",
+                name = "Saputo Stadium",
                 location =
                     VenueLocation(
                         lat = 45.563056,
@@ -221,8 +221,8 @@ private val mlsTeamChi by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Soldier Field",
                 location =
                     VenueLocation(
-                        lat = 41.862500,
-                        long = -87.616667,
+                        lat = 41.862300,
+                        long = -87.616700,
                     ),
             ),
         roster =
@@ -380,8 +380,8 @@ private val mlsTeamDc by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Audi Field",
                 location =
                     VenueLocation(
-                        lat = 38.868504,
-                        long = -77.012935,
+                        lat = 38.868411,
+                        long = -77.012869,
                     ),
             ),
         roster =
@@ -476,8 +476,8 @@ private val mlsTeamDal by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Toyota Stadium",
                 location =
                     VenueLocation(
-                        lat = 33.154458,
-                        long = -96.835158,
+                        lat = 33.154444,
+                        long = -96.835278,
                     ),
             ),
         roster =
@@ -578,8 +578,8 @@ private val mlsTeamMia by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Nu Stadium",
                 location =
                     VenueLocation(
-                        lat = 25.792478,
-                        long = -80.259507,
+                        lat = 25.793100,
+                        long = -80.259000,
                     ),
             ),
         roster =
@@ -623,8 +623,8 @@ private val mlsTeamLa by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Dignity Health Sports Park",
                 location =
                     VenueLocation(
-                        lat = 33.864444,
-                        long = -118.261111,
+                        lat = 33.864000,
+                        long = -118.261000,
                     ),
             ),
         roster =
@@ -675,8 +675,8 @@ private val mlsTeamLafc by lazy(LazyThreadSafetyMode.NONE) {
                 name = "BMO Stadium",
                 location =
                     VenueLocation(
-                        lat = 34.013000,
-                        long = -118.285000,
+                        lat = 34.012778,
+                        long = -118.284083,
                     ),
             ),
         roster =
@@ -730,8 +730,8 @@ private val mlsTeamMin by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Allianz Field",
                 location =
                     VenueLocation(
-                        lat = 44.952800,
-                        long = -93.165100,
+                        lat = 44.953111,
+                        long = -93.164722,
                     ),
             ),
         roster =
@@ -785,11 +785,11 @@ private val mlsTeamNsh by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "GEODIS Park",
+                name = "Geodis Park",
                 location =
                     VenueLocation(
-                        lat = 36.130961,
-                        long = -86.767693,
+                        lat = 36.130083,
+                        long = -86.766000,
                     ),
             ),
         roster =
@@ -839,8 +839,8 @@ private val mlsTeamNe by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Gillette Stadium",
                 location =
                     VenueLocation(
-                        lat = 42.090944,
-                        long = -71.264344,
+                        lat = 42.091000,
+                        long = -71.264000,
                     ),
             ),
         roster =
@@ -899,8 +899,8 @@ private val mlsTeamNyc by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Yankee Stadium",
                 location =
                     VenueLocation(
-                        lat = 40.829569,
-                        long = -73.926392,
+                        lat = 40.829167,
+                        long = -73.926389,
                     ),
             ),
         roster =
@@ -1009,11 +1009,11 @@ private val mlsTeamOrl by lazy(LazyThreadSafetyMode.NONE) {
             ),
         venue =
             TeamVenue(
-                name = "Inter&Co Stadium",
+                name = "Inter.co Stadium",
                 location =
                     VenueLocation(
-                        lat = 28.541065,
-                        long = -81.389035,
+                        lat = 28.541100,
+                        long = -81.389300,
                     ),
             ),
         roster =
@@ -1169,7 +1169,7 @@ private val mlsTeamRsl by lazy(LazyThreadSafetyMode.NONE) {
                 location =
                     VenueLocation(
                         lat = 40.582900,
-                        long = -111.893000,
+                        long = -111.893400,
                     ),
             ),
         roster =
@@ -1225,7 +1225,7 @@ private val mlsTeamSd by lazy(LazyThreadSafetyMode.NONE) {
                 location =
                     VenueLocation(
                         lat = 32.784444,
-                        long = -117.122833,
+                        long = -117.122778,
                     ),
             ),
         roster =
@@ -1329,8 +1329,8 @@ private val mlsTeamSea by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Lumen Field",
                 location =
                     VenueLocation(
-                        lat = 47.595278,
-                        long = -122.331667,
+                        lat = 47.595200,
+                        long = -122.331600,
                     ),
             ),
         roster =
@@ -1379,8 +1379,8 @@ private val mlsTeamSkc by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Sporting Park",
                 location =
                     VenueLocation(
-                        lat = 39.121800,
-                        long = -94.823700,
+                        lat = 39.121740,
+                        long = -94.823180,
                     ),
             ),
         roster =
@@ -1419,8 +1419,8 @@ private val mlsTeamStl by lazy(LazyThreadSafetyMode.NONE) {
                 name = "Energizer Park",
                 location =
                     VenueLocation(
-                        lat = 38.631052,
-                        long = -90.210921,
+                        lat = 38.631389,
+                        long = -90.210278,
                     ),
             ),
         roster =
@@ -1470,7 +1470,7 @@ private val mlsTeamTor by lazy(LazyThreadSafetyMode.NONE) {
                 name = "BMO Field",
                 location =
                     VenueLocation(
-                        lat = 43.632778,
+                        lat = 43.633333,
                         long = -79.418611,
                     ),
             ),
