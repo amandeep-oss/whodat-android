@@ -67,9 +67,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import ca.amandeep.playernumber.R
@@ -121,6 +123,8 @@ internal sealed interface TodayGamesUiState {
 }
 
 private val TeamSelectionBadgeSize = 54.dp
+private val NearbyGamesLocationPermissions =
+    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
 private const val ACTIVE_BORDER_ALPHA = 0.6f
 private const val LOG_TAG = "TeamSelection"
 
@@ -284,6 +288,8 @@ internal class TeamSelectionViewModel(
         if (granted) {
             refreshLocation()
         } else {
+            locationJob?.cancel()
+            locationJob = null
             updateLocationResult(LocationFetchResult.MissingPermission)
         }
     }
@@ -527,27 +533,25 @@ internal fun TeamSelectionScreenContent(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val permissionGranted =
-        ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_FINE_LOCATION,
-        ) == PackageManager.PERMISSION_GRANTED
+    val reportLocationPermission = {
+        val granted =
+            NearbyGamesLocationPermissions.any { permission ->
+                ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+            }
+        actions.dispatch(TeamSelectionViewModel.Intent.UpdateLocationPermission(granted))
+    }
     val permissionLauncher =
         rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.RequestPermission(),
-            onResult = { granted ->
-                actions.dispatch(TeamSelectionViewModel.Intent.UpdateLocationPermission(granted))
-            },
+            contract = ActivityResultContracts.RequestMultiplePermissions(),
+            onResult = { reportLocationPermission() },
         )
     val requestLocationPermission =
         remember(permissionLauncher) {
             {
-                permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                permissionLauncher.launch(NearbyGamesLocationPermissions)
             }
         }
-    LaunchedEffect(permissionGranted) {
-        actions.dispatch(TeamSelectionViewModel.Intent.UpdateLocationPermission(permissionGranted))
-    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reportLocationPermission() }
     val activeQuery = state.activeQuery
     val groupedMatches = state.groupedMatches
     val barEntries =
