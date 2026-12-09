@@ -13,7 +13,9 @@ apply(plugin = "com.android.compose.screenshot")
 android {
     namespace = "ca.amandeep.playernumber"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 2
+        }
     }
 
     defaultConfig {
