@@ -60,12 +60,25 @@ class AndroidLocationRepository(
     ): String? {
         val providers = locationManager.getProviders(true)
         return when {
-            hasFinePermission && LocationManager.GPS_PROVIDER in providers -> LocationManager.GPS_PROVIDER
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && LocationManager.FUSED_PROVIDER in providers ->
+            hasFinePermission && LocationManager.GPS_PROVIDER in providers -> {
+                LocationManager.GPS_PROVIDER
+            }
+
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && LocationManager.FUSED_PROVIDER in providers -> {
                 LocationManager.FUSED_PROVIDER
-            LocationManager.NETWORK_PROVIDER in providers -> LocationManager.NETWORK_PROVIDER
-            LocationManager.PASSIVE_PROVIDER in providers -> LocationManager.PASSIVE_PROVIDER
-            else -> null
+            }
+
+            LocationManager.NETWORK_PROVIDER in providers -> {
+                LocationManager.NETWORK_PROVIDER
+            }
+
+            LocationManager.PASSIVE_PROVIDER in providers -> {
+                LocationManager.PASSIVE_PROVIDER
+            }
+
+            else -> {
+                null
+            }
         }
     }
 
