@@ -20,7 +20,7 @@ You can see number 27 from your seat, but who’s wearing it? Pick the game and 
 
 Got Your Number uses Kotlin, Jetpack Compose, Android ViewModels, and Kotlin Flow. It runs on Android 10 (API 29) and later.
 
-With JDK 21 and Android SDK Platform 37 installed, build both the full and slim debug APKs from the repository root.
+With JDK 25 and Android SDK Platform 37.2 installed, build both the full and slim debug APKs from the repository root.
 
 ```sh
 ./gradlew assembleDebug --quiet --console=plain
