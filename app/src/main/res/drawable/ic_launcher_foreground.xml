@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="324"
+    android:viewportHeight="324">
+    <!-- Match the previous xxhdpi foreground's 157 × 146 bounds. -->
+    <group
+        android:translateX="83"
+        android:translateY="95"
+        android:scaleX="0.261667"
+        android:scaleY="0.261667">
+        <path
+            android:fillColor="#004EB8"
+            android:pathData="M206,1 Q300,35 392,1 C433,28 478,41 515,58 Q522,61 525,67
+                L599,213 Q600,215 598,217 Q543,264 471,281 Q469,281 468,278 L462,254
+                C454,335 465,448 466.5,510 Q466.5,512 464,513 Q300,603 135,513
+                Q133,512 133,510 C136,444 146,329 137,254 L131.5,278 Q131,281 129,281
+                Q58,264 2,217 Q0,215 1,213 L74,67 Q77,61 84,58
+                C129,38 169,27 206,1 Z" />
+        <!-- Collar and sleeve bands -->
+        <path
+            android:fillColor="#EC1017"
+            android:pathData="M144,33 L170,22 C237,63 364,63 429,22 L457,34 C379,84 225,83 144,33 Z
+                M5,205 L13,189 Q70,228 138,251 L133,270 Q65,244 5,205 Z
+                M595,205 L587,189 Q530,228 462,251 L466,270 Q535,244 595,205 Z" />
+        <path
+            android:fillColor="#FFFEFE"
+            android:pathData="M162,25 L182,15 C243,46 359,46 418,15 L438,25 C367,66 233,65 162,25 Z
+                M11.5,192 L19,176 Q78,214 135,236 L137.5,255 Q67,231 11.5,192 Z
+                M588.5,192 L581,176 Q522,214 465,236 L462.5,255 Q533,231 588.5,192 Z" />
+        <!-- Sleeve seams -->
+        <path
+            android:fillColor="#000E45"
+            android:fillAlpha="0.35"
+            android:pathData="M122,150 Q133,203 138,256 L131,253 Z M477,150 Q466,203 462,256 L469,253 Z" />
+        <!-- Number shadow, red offset and white face -->
+        <path
+            android:fillColor="#00246B"
+            android:pathData="M179,206 H306 L304,210 H180 Z M212,469 H343 L342,472 H214 Z" />
+        <path
+            android:fillColor="#EC1017"
+            android:pathData="M215,456 L325,452 Q353,314 431,177 V200 Q369.2,335 343,470 H212 Z" />
+        <path
+            android:fillColor="#FFFEFE"
+            android:fillType="evenOdd"
+            android:pathData="M172,111 H431 V182 Q358.4,320.5 330.5,459 H214
+                Q243,333 305.5,207 H179.5 Q173,165 172,111 Z
+                M188,127.5 H414.5 V179 Q344.3,311.25 316.5,443.5 H235.5
+                Q268.6,317.5 331,191.5 H194 Q189,154 188,127.5 Z" />
+    </group>
+</vector>
