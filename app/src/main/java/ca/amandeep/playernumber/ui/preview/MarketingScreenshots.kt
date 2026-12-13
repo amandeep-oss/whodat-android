@@ -29,7 +29,7 @@ fun PlayerNumberScreenshotTorLaaPreview() =
 
 @Composable
 fun PlayerNumberScreenshotLacOkcPreview() =
-    DiagonalSplitDeviceScreenshot {
+    DeviceScreenshot {
         PlayerNumberMarketingPreview(
             jerseyNumber = "2",
             awayTeam = NbaTeamRefs.LAC,

@@ -16,10 +16,12 @@ jobs:
     screenshot: PlayerNumberScreenshotTorLaa_Pixel_9_Night_.*_0\.png
   - name: night_and_day
     text: Material design. <color="#2E003E">Dark</color> & <color="#311B92">light</color> mode.
-    device_width_ratio: 0.78
+    layout: overlapping
     device_frame: frame.webp
     output: output/night_and_day.png
-    screenshot: PlayerNumberScreenshotLacOkc_Pixel_9_Night_.*_0\.png
+    screenshots:
+      - {screenshot: 'PlayerNumberScreenshotLacOkc_Pixel_9_Day_.*_0\.png', width: 0.68, x: 0.38, y: 0.62, rotation: -3}
+      - {screenshot: 'PlayerNumberScreenshotLacOkc_Pixel_9_Night_.*_0\.png', width: 0.68, x: 0.62, y: 0.764, rotation: 3}
   - name: search_game
     text: Search for the <br> <color="#7051B3">game</color> you're at.
     device_width_ratio: 0.78
