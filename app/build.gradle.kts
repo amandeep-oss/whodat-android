@@ -41,6 +41,11 @@ android {
     }
     flavorDimensions += "tier"
     productFlavors {
+        create("phonePreview") {
+            dimension = "tier"
+            applicationIdSuffix = ".phonepreview"
+            signingConfig = signingConfigs.getByName("debug")
+        }
         create("slim") {
             dimension = "tier"
         }
@@ -48,6 +53,7 @@ android {
             dimension = "tier"
         }
     }
+    sourceSets.getByName("phonePreview").res.srcDir("src/slim/res")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_25
         targetCompatibility = JavaVersion.VERSION_25
@@ -65,7 +71,7 @@ android {
 
 androidComponents {
     onVariants(selector().all()) { variant ->
-        if (variant.productFlavors.any { it.second == "slim" }) {
+        if (variant.productFlavors.any { it.second == "slim" || it.second == "phonePreview" }) {
             variant.androidResources?.apply {
                 localeFilters.addAll(listOf("en"))
                 aaptAdditionalParameters.addAll(listOf("--preferred-density", "xxxhdpi"))

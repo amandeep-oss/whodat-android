@@ -51,3 +51,13 @@ To refresh the screenshots, start Docker and set `MARKETING_TOOLS_REPO_DIR` to y
 ```sh
 ./scripts/generate_marketing_screenshots.sh --webp
 ```
+
+## DeltaDrop phone preview
+
+Build **Got Your Number Test** (`ca.amandeep.playernumber.app.phonepreview`) with
+
+```sh
+./gradlew :app:assemblePhonePreviewRelease --quiet --console=plain
+```
+
+The signed APK at `app/build/outputs/apk/phonePreview/release/app-phonePreview-release.apk` installs alongside the regular app with separate data. Use this variant for DeltaDrop.
