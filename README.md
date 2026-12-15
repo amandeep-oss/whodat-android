@@ -20,11 +20,13 @@ You can see number 27 from your seat, but who’s wearing it? Pick the game and 
 
 Got Your Number uses Kotlin, Jetpack Compose, Android ViewModels, and Kotlin Flow. It runs on Android 10 (API 29) and later.
 
-With JDK 25 and Android SDK Platform 37.2 installed, build both the full and slim debug APKs from the repository root.
+With JDK 25 and Android SDK Platform 37.2 installed, build the debug APKs for both flavors from the repository root.
 
 ```sh
 ./gradlew assembleDebug --quiet --console=plain
 ```
+
+Use `./gradlew :app:assembleFullRelease` to build only the regular release APK. The `assembleRelease` task builds both flavors.
 
 The app fetches games and rosters from ESPN. Venue names and coordinates ship with the app. See [Updating team venues](docs/teamVenueUpdates.md) for how to refresh them from Wikipedia.
 
