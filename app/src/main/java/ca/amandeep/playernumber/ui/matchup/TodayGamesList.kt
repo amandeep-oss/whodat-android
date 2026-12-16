@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,11 +57,11 @@ internal fun TodayGamesSection(
     onRequestLocationPermission: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val loadedState = state as? TodayGamesUiState.Loaded ?: return
     val leaguesWithGames = loadedState.leagues.filter { it.games.isNotEmpty() }
     if (leaguesWithGames.isEmpty()) return
-    val listState = rememberLazyListState()
     val textMeasurer = rememberTextMeasurer()
     val fadeModifier = Modifier.fadingEdges(listState)
     LazyColumn(

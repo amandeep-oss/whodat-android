@@ -125,11 +125,16 @@ data class Team<out P : Position>(
     val roster: List<Player<P>>,
 ) {
     fun nickname(): String {
-        val parts = name.trim().split(Regex("\\s+"))
-        if (parts.size <= 1) {
-            return name
+        val fullName = name.trim()
+        // A club suffix alone (e.g. "FC") cannot distinguish MLS teams.
+        if (league == LeagueId.MLS) {
+            return fullName.removeSuffix(" FC").removeSuffix(" CF").removeSuffix(" SC")
         }
-        return parts.last()
+        val afterCity = fullName.substringAfter(' ')
+        return when (afterCity) {
+            "Blue Jackets", "Golden Knights", "Maple Leafs", "Red Wings", "Blue Jays", "Red Sox", "White Sox" -> afterCity
+            else -> fullName.substringAfterLast(' ')
+        }
     }
 }
 

@@ -81,7 +81,7 @@ internal fun TeamSection(
                 .fillMaxWidth()
                 .background(backgroundColor),
     ) {
-        val shortTeamName = remember(team.name) { team.nickname() }
+        val shortTeamName = remember(team.name, team.league) { team.nickname() }
         AnimatedContent(
             targetState = TeamSectionContent(player = player, jerseyNumber = jerseyNumber),
             transitionSpec = {

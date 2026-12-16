@@ -29,6 +29,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +52,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -524,6 +526,7 @@ fun TeamSelectionScreen(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TeamSelectionScreenContent(
     awayTeam: AnyTeam,
@@ -552,6 +555,7 @@ internal fun TeamSelectionScreenContent(
             }
         }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reportLocationPermission() }
+    val scrollState = rememberMatchupScrollState(editingTeam = state.activeSlot != null)
     val activeQuery = state.activeQuery
     val groupedMatches = state.groupedMatches
     val barEntries =
@@ -579,10 +583,14 @@ internal fun TeamSelectionScreenContent(
                 .imePadding(),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            TeamSelectionBars(
-                entries = barEntries,
-                actions = actions,
-            )
+            CollapsingMatchupHeader(
+                awayTeam = awayTeam,
+                homeTeam = homeTeam,
+                state = scrollState.header,
+                onExpand = scrollState::expand,
+            ) {
+                TeamSelectionBars(entries = barEntries, actions = actions)
+            }
 
             val contentPadding =
                 PaddingValues(
@@ -610,7 +618,12 @@ internal fun TeamSelectionScreenContent(
                         nearbyGames = state.nearbyGames,
                         locationPermissionGranted = state.locationPermissionGranted,
                         onRequestLocationPermission = requestLocationPermission,
-                        onGameSelect = actions.onGameSelect,
+                        onGameSelect = { game ->
+                            actions.onGameSelect(game)
+                            scrollState.expand()
+                        },
+                        listState = scrollState.games,
+                        modifier = Modifier.nestedScroll(scrollState.connection),
                         contentPadding = contentPadding,
                     )
                 }
