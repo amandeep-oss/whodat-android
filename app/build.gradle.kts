@@ -73,6 +73,7 @@ android {
 }
 
 dependencies {
+    add("ktlint", "io.nlopez.compose.rules:ktlint:_")
     implementation(AndroidX.core.ktx)
     implementation("androidx.core:core-splashscreen:_")
     implementation(AndroidX.lifecycle.runtime.ktx)
