@@ -1,4 +1,4 @@
-import org.gradle.api.tasks.testing.Test
+import de.fayard.refreshVersions.core.versionFor
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -7,8 +7,6 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jmailen.kotlinter")
 }
-
-apply(plugin = "com.android.compose.screenshot")
 
 android {
     namespace = "ca.amandeep.playernumber"
@@ -62,7 +60,16 @@ android {
     buildFeatures {
         compose = true
     }
-    experimentalProperties["android.experimental.enableScreenshotTest"] = true
+    testOptions {
+        screenshotTests.create("screenshotTest") {
+            engineVersion = versionFor("version.com.android.tools.screenshot..screenshot-validation-api")
+            targetVariants.add("fullDebug")
+            dependencies {
+                implementation(AndroidX.compose.ui.tooling)
+                implementation("com.android.tools.screenshot:screenshot-validation-api:_")
+            }
+        }
+    }
 }
 
 dependencies {
@@ -90,8 +97,6 @@ dependencies {
     testImplementation(Testing.junit4)
     debugImplementation(AndroidX.compose.ui.tooling)
     debugImplementation(AndroidX.compose.ui.testManifest)
-    screenshotTestImplementation(AndroidX.compose.ui.tooling)
-    screenshotTestImplementation("com.android.tools.screenshot:screenshot-validation-api:_")
 }
 
 // Termux-specific: Work around optimizeFullReleaseResources not emitting an .ap_ on some Termux setups.
@@ -140,11 +145,7 @@ tasks.matching { it.name == "packageFullRelease" }.configureEach {
     dependsOn(fixOptimizeFullReleaseResources)
 }
 
-tasks.withType<Test>().configureEach {
-    if (name.contains("ScreenshotTest")) {
-        isScanForTestClasses = true
-        doFirst {
-            isScanForTestClasses = true
-        }
-    }
+// Both tasks use the reference directory. Validation alone must never rewrite it.
+tasks.matching { it.name == "testFullDebugScreenshotTestDefaultTestSuite" }.configureEach {
+    mustRunAfter("updateFullDebugScreenshotTestDefaultTestSuite")
 }

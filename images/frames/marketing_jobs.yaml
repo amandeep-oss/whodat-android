@@ -6,7 +6,7 @@ defaults:
   zero_alpha_threshold: 50
   device_width_ratio: 0.8
   search_root: ../..
-  screenshot_directory: ../../app/build/outputs/screenshotTest-results/preview/debug/full/rendered/ca/amandeep/playernumber/ui/main/MarketingScreenshotsKt
+  screenshot_directory: ../../app/build/intermediates/fullDebug/updateFullDebugScreenshotTestDefaultTestSuite/results/rendered/ca/amandeep/playernumber/ui/main/MarketingScreenshotsKt
 jobs:
   - name: jersey_number
     text: Find the <color="#7051B3">player</color>, by the jersey <color="#7051B3">number</color>.
