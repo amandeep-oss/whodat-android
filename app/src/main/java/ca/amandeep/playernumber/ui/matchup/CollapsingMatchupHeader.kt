@@ -114,7 +114,7 @@ private fun CompactMatchup(
 @Composable
 private fun CompactTeam(
     team: AnyTeam,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier,
