@@ -10,6 +10,7 @@ import ca.amandeep.playernumber.data.api.LeagueGames
 import ca.amandeep.playernumber.data.api.TodayGame
 import ca.amandeep.playernumber.ui.main.MatchupDestinationPreview
 import ca.amandeep.playernumber.ui.matchup.HighlightedGame
+import ca.amandeep.playernumber.ui.matchup.MatchupEdit
 import ca.amandeep.playernumber.ui.matchup.NearbyGames
 import ca.amandeep.playernumber.ui.matchup.TeamSearchEngine
 import ca.amandeep.playernumber.ui.matchup.TeamSelectionViewModel
@@ -43,8 +44,8 @@ fun PlayerNumberScreenshotTeamSelectionPreview() =
         val searchTerm = "san "
         val state =
             TeamSelectionViewModel.State(
-                awayQuery = searchTerm,
-                activeSlot = TeamSlot.Away,
+                activeQuery = searchTerm,
+                edit = MatchupEdit(TeamSlot.Away),
                 groupedMatches = TeamSearchEngine().search(searchTerm, ""),
             )
         MatchupDestinationPreview(

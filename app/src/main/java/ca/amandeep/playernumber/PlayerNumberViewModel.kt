@@ -7,7 +7,7 @@ import androidx.lifecycle.viewModelScope
 import ca.amandeep.playernumber.data.AnyTeam
 import ca.amandeep.playernumber.data.JerseyNumber
 import ca.amandeep.playernumber.data.LeagueCatalog
-import ca.amandeep.playernumber.data.MlbTeamRefs
+import ca.amandeep.playernumber.data.Matchup
 import ca.amandeep.playernumber.data.api.EspnRosterApi
 import ca.amandeep.playernumber.data.api.EspnRosterRepository
 import ca.amandeep.playernumber.data.api.EspnRosterService
@@ -31,7 +31,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import okhttp3.OkHttpClient
@@ -47,31 +49,35 @@ class PlayerNumberViewModel(
     private val rosterRepository: RosterRepository by lazy { createRosterRepository() }
 
     private val jerseyInputFlow = MutableStateFlow("")
-    private val awayTeamFlow = MutableStateFlow<AnyTeam>(MlbTeamRefs.LAA)
-    private val homeTeamFlow = MutableStateFlow<AnyTeam>(MlbTeamRefs.TOR)
+    private val matchupFlow =
+        MutableStateFlow(
+            Matchup.restore(
+                loadSavedTeam(KEY_AWAY_LEAGUE, KEY_AWAY_ABBR),
+                loadSavedTeam(KEY_HOME_LEAGUE, KEY_HOME_ABBR),
+            ),
+        )
 
     val jerseyInput: StateFlow<String> = jerseyInputFlow.asStateFlow()
-    val awayTeam: StateFlow<AnyTeam> = awayTeamFlow.asStateFlow()
-    val homeTeam: StateFlow<AnyTeam> = homeTeamFlow.asStateFlow()
+    internal val matchup = matchupFlow.asStateFlow()
 
     private val awayRosterFlow: Flow<RosterState> =
-        awayTeamFlow.flatMapLatest { team ->
+        matchupFlow.map { it.away }.distinctUntilChanged().flatMapLatest { team ->
             rosterRepository.rosterState(team).onStart { rosterRepository.refresh(team) }
         }
 
     private val homeRosterFlow: Flow<RosterState> =
-        homeTeamFlow.flatMapLatest { team ->
+        matchupFlow.map { it.home }.distinctUntilChanged().flatMapLatest { team ->
             rosterRepository.rosterState(team).onStart { rosterRepository.refresh(team) }
         }
 
     val uiState: StateFlow<PlayerNumberUiState> =
         combine(
             jerseyInputFlow,
-            awayTeamFlow,
-            homeTeamFlow,
+            matchupFlow,
             awayRosterFlow,
             homeRosterFlow,
-        ) { jerseyInput, awayTeam, homeTeam, awayRosterState, homeRosterState ->
+        ) { jerseyInput, matchup, awayRosterState, homeRosterState ->
+            val (awayTeam, homeTeam) = matchup
             val jerseyNumber = JerseyNumber.from(jerseyInput)
             val awayTeamId = awayTeam.teamId()
             val homeTeamId = homeTeam.teamId()
@@ -97,7 +103,6 @@ class PlayerNumberViewModel(
         )
 
     init {
-        restoreMatchup()
         TeamSearchEngineStore.prewarm(
             scope = viewModelScope,
             delayMs = PREWARM_DELAY_MS,
@@ -114,16 +119,16 @@ class PlayerNumberViewModel(
         jerseyInputFlow.value = updated.filter(Char::isDigit).take(2)
     }
 
-    fun updateAwayTeam(team: AnyTeam) {
-        if (awayTeamFlow.value == team) return
-        awayTeamFlow.value = team
-        persistTeam(KEY_AWAY_LEAGUE, KEY_AWAY_ABBR, team)
-    }
-
-    fun updateHomeTeam(team: AnyTeam) {
-        if (homeTeamFlow.value == team) return
-        homeTeamFlow.value = team
-        persistTeam(KEY_HOME_LEAGUE, KEY_HOME_ABBR, team)
+    internal fun updateMatchup(matchup: Matchup) {
+        if (matchupFlow.value == matchup) return
+        sharedPreferences
+            .edit()
+            .putString(KEY_AWAY_LEAGUE, matchup.away.league.name)
+            .putString(KEY_AWAY_ABBR, matchup.away.abbreviation)
+            .putString(KEY_HOME_LEAGUE, matchup.home.league.name)
+            .putString(KEY_HOME_ABBR, matchup.home.abbreviation)
+            .apply()
+        matchupFlow.value = matchup
     }
 
     private fun emptyUiState(): PlayerNumberUiState =
@@ -131,7 +136,7 @@ class PlayerNumberViewModel(
             jerseyNumber = "",
             away =
                 TeamRosterUiState(
-                    team = awayTeamFlow.value,
+                    team = matchupFlow.value.away,
                     player = null,
                     rosterStatus =
                         RosterStatus(
@@ -141,7 +146,7 @@ class PlayerNumberViewModel(
                 ),
             home =
                 TeamRosterUiState(
-                    team = homeTeamFlow.value,
+                    team = matchupFlow.value.home,
                     player = null,
                     rosterStatus =
                         RosterStatus(
@@ -182,11 +187,6 @@ class PlayerNumberViewModel(
         private const val PREWARM_DELAY_MS = 1_000L
     }
 
-    private fun restoreMatchup() {
-        loadSavedTeam(KEY_AWAY_LEAGUE, KEY_AWAY_ABBR)?.let { awayTeamFlow.value = it }
-        loadSavedTeam(KEY_HOME_LEAGUE, KEY_HOME_ABBR)?.let { homeTeamFlow.value = it }
-    }
-
     private fun loadSavedTeam(
         leagueKey: String,
         abbrKey: String,
@@ -197,17 +197,5 @@ class PlayerNumberViewModel(
             .firstOrNull { it.id == leagueId }
             ?.teams
             ?.firstOrNull { it.abbreviation == abbreviation }
-    }
-
-    private fun persistTeam(
-        leagueKey: String,
-        abbrKey: String,
-        team: AnyTeam,
-    ) {
-        sharedPreferences
-            .edit()
-            .putString(leagueKey, team.league.name)
-            .putString(abbrKey, team.abbreviation)
-            .apply()
     }
 }

@@ -6,10 +6,16 @@ import android.content.pm.PackageManager
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -27,9 +34,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -53,11 +63,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -74,10 +87,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import ca.amandeep.playernumber.R
 import ca.amandeep.playernumber.data.AnyTeam
+import ca.amandeep.playernumber.data.LeagueCatalog
+import ca.amandeep.playernumber.data.Matchup
 import ca.amandeep.playernumber.data.MlbTeamRefs
 import ca.amandeep.playernumber.data.NbaTeamRefs
 import ca.amandeep.playernumber.data.NhlTeamRefs
@@ -85,6 +99,7 @@ import ca.amandeep.playernumber.data.api.LeagueGames
 import ca.amandeep.playernumber.data.api.TodayGame
 import ca.amandeep.playernumber.data.api.TodayGamesResult
 import ca.amandeep.playernumber.data.api.TodayGamesStore
+import ca.amandeep.playernumber.data.canPlayAgainst
 import ca.amandeep.playernumber.data.location.AndroidLocationRepository
 import ca.amandeep.playernumber.data.location.LocationFetchResult
 import ca.amandeep.playernumber.data.location.LocationRepository
@@ -105,11 +120,6 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.roundToInt
-
-internal enum class TeamSlot {
-    Away,
-    Home,
-}
 
 internal sealed interface TodayGamesUiState {
     data object Loading : TodayGamesUiState
@@ -142,7 +152,6 @@ private data class TeamSelectionBarEntry(
     val team: AnyTeam,
     val query: String,
     val isActive: Boolean,
-    val isCleared: Boolean,
 )
 
 internal class TeamSelectionViewModel(
@@ -151,44 +160,20 @@ internal class TeamSelectionViewModel(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     internal data class State(
-        val awayQuery: String = "",
-        val homeQuery: String = "",
-        val activeSlot: TeamSlot? = null,
-        val awayCleared: Boolean = false,
-        val homeCleared: Boolean = false,
+        val edit: MatchupEdit? = null,
+        val activeQuery: String = "",
         val groupedMatches: List<TeamSearchEngine.LeagueMatches> = emptyList(),
         val todayGamesState: TodayGamesUiState = TodayGamesUiState.Loading,
         val locationPermissionGranted: Boolean = false,
         val locationFetchResult: LocationFetchResult = LocationFetchResult.MissingPermission,
         val nearbyGames: NearbyGames? = null,
     ) {
-        val isAwayActive: Boolean
-            get() = activeSlot == TeamSlot.Away
-        val isHomeActive: Boolean
-            get() = activeSlot == TeamSlot.Home
-        val activeQuery: String
-            get() =
-                when (activeSlot) {
-                    TeamSlot.Away -> awayQuery
-                    TeamSlot.Home -> homeQuery
-                    null -> ""
-                }
-
-        fun activeSelectedName(
-            awayTeam: AnyTeam,
-            homeTeam: AnyTeam,
-        ): String =
-            when (activeSlot) {
-                TeamSlot.Away -> if (awayCleared || awayQuery.isNotBlank()) "" else awayTeam.name
-                TeamSlot.Home -> if (homeCleared || homeQuery.isNotBlank()) "" else homeTeam.name
-                null -> ""
-            }
+        val activeSlot: TeamSlot? get() = edit?.slot
     }
 
     internal sealed interface Intent {
-        data class UpdateTeams(
-            val awayTeam: AnyTeam,
-            val homeTeam: AnyTeam,
+        data class RequestOpponent(
+            val edit: MatchupEdit,
         ) : Intent
 
         data class UpdateLocationPermission(
@@ -197,7 +182,7 @@ internal class TeamSelectionViewModel(
 
         data object RefreshLocation : Intent
 
-        data object ResetSession : Intent
+        data object CancelEdit : Intent
 
         data class Activate(
             val slot: TeamSlot,
@@ -207,21 +192,11 @@ internal class TeamSelectionViewModel(
             val slot: TeamSlot,
             val query: String,
         ) : Intent
-
-        data class ClearTeam(
-            val slot: TeamSlot,
-        ) : Intent
-
-        data class FinishSelection(
-            val slot: TeamSlot,
-        ) : Intent
     }
 
     private val _uiState = MutableStateFlow(State())
     val uiState: StateFlow<State> = _uiState.asStateFlow()
 
-    private var awayTeam: AnyTeam? = null
-    private var homeTeam: AnyTeam? = null
     private var searchJob: Job? = null
     private var todayGamesJob: Job? = null
     private var locationJob: Job? = null
@@ -232,8 +207,23 @@ internal class TeamSelectionViewModel(
 
     fun dispatch(intent: Intent) {
         when (intent) {
-            is Intent.UpdateTeams -> {
-                updateTeams(intent.awayTeam, intent.homeTeam)
+            is Intent.RequestOpponent -> {
+                startEdit(intent.edit)
+            }
+
+            Intent.CancelEdit -> {
+                startEdit(null)
+            }
+
+            is Intent.Activate -> {
+                startEdit(MatchupEdit(intent.slot))
+            }
+
+            is Intent.QueryChanged -> {
+                if (intent.slot == _uiState.value.activeSlot) {
+                    _uiState.update { it.copy(activeQuery = intent.query) }
+                    refreshSearch(_uiState.value)
+                }
             }
 
             is Intent.UpdateLocationPermission -> {
@@ -243,44 +233,11 @@ internal class TeamSelectionViewModel(
             Intent.RefreshLocation -> {
                 refreshLocation()
             }
-
-            Intent.ResetSession -> {
-                updateState {
-                    copy(
-                        awayQuery = "",
-                        homeQuery = "",
-                        awayCleared = false,
-                        homeCleared = false,
-                        activeSlot = null,
-                    )
-                }
-            }
-
-            is Intent.Activate -> {
-                updateState { withActiveSlot(this, intent.slot) }
-            }
-
-            is Intent.QueryChanged -> {
-                updateState { withQuery(this, intent.slot, intent.query) }
-            }
-
-            is Intent.ClearTeam -> {
-                updateState { clearTeam(this, intent.slot) }
-            }
-
-            is Intent.FinishSelection -> {
-                updateState { finishSelection(this, intent.slot) }
-            }
         }
     }
 
-    private fun updateTeams(
-        awayTeam: AnyTeam,
-        homeTeam: AnyTeam,
-    ) {
-        if (this.awayTeam == awayTeam && this.homeTeam == homeTeam) return
-        this.awayTeam = awayTeam
-        this.homeTeam = homeTeam
+    private fun startEdit(edit: MatchupEdit?) {
+        _uiState.update { it.copy(edit = edit, activeQuery = "", groupedMatches = emptyList()) }
         refreshSearch(_uiState.value)
     }
 
@@ -323,28 +280,26 @@ internal class TeamSelectionViewModel(
         }
     }
 
-    private fun updateState(reducer: State.() -> State) {
-        _uiState.update { state -> state.reducer() }
-        refreshSearch(_uiState.value)
-    }
-
     private fun refreshSearch(state: State) {
-        val away = awayTeam ?: return
-        val home = homeTeam ?: return
+        searchJob?.cancel()
+        val opponent = state.edit?.pendingOpponent
         val query = state.activeQuery
         if (query.isBlank()) {
-            searchJob?.cancel()
-            if (state.groupedMatches.isNotEmpty()) {
-                _uiState.update { it.copy(groupedMatches = emptyList()) }
-            }
+            val results =
+                if (opponent == null) {
+                    emptyList()
+                } else {
+                    val league = LeagueCatalog.first { it.id == opponent.league.name }
+                    listOf(TeamSearchEngine.LeagueMatches(league.displayName, league.teams.filter { it.canPlayAgainst(opponent) }))
+                }
+            _uiState.update { it.copy(groupedMatches = results) }
             return
         }
-        val selectedName = state.activeSelectedName(away, home)
-        searchJob?.cancel()
         searchJob =
             viewModelScope.launch {
-                val results = runSearch(query, selectedName)
-                _uiState.update { it.copy(groupedMatches = results) }
+                val results = runSearch(query, opponent?.name.orEmpty())
+                val matches = if (opponent == null) results else results.filter { it.teams.first().league == opponent.league }
+                _uiState.update { it.copy(groupedMatches = matches) }
             }
     }
 
@@ -393,36 +348,6 @@ internal class TeamSelectionViewModel(
             )
         }
     }
-
-    private fun withQuery(
-        state: State,
-        slot: TeamSlot,
-        query: String,
-    ) = when (slot) {
-        TeamSlot.Away -> state.copy(awayQuery = query)
-        TeamSlot.Home -> state.copy(homeQuery = query)
-    }
-
-    private fun withActiveSlot(
-        state: State,
-        slot: TeamSlot,
-    ) = state.copy(activeSlot = slot)
-
-    private fun clearTeam(
-        state: State,
-        slot: TeamSlot,
-    ) = when (slot) {
-        TeamSlot.Away -> state.copy(activeSlot = slot, awayQuery = "", awayCleared = true)
-        TeamSlot.Home -> state.copy(activeSlot = slot, homeQuery = "", homeCleared = true)
-    }
-
-    private fun finishSelection(
-        state: State,
-        slot: TeamSlot,
-    ) = when (slot) {
-        TeamSlot.Away -> state.copy(activeSlot = null, awayQuery = "", awayCleared = false)
-        TeamSlot.Home -> state.copy(activeSlot = null, homeQuery = "", homeCleared = false)
-    }
 }
 
 private fun TodayGamesResult.toUiState(): TodayGamesUiState =
@@ -447,7 +372,7 @@ private class TeamSelectionViewModelFactory(
 }
 
 @Composable
-private fun rememberTeamSelectionViewModel(): TeamSelectionViewModel {
+internal fun rememberTeamSelectionViewModel(): TeamSelectionViewModel {
     val context = LocalContext.current
     val storeOwner =
         context as? ViewModelStoreOwner
@@ -460,71 +385,35 @@ private fun rememberTeamSelectionViewModel(): TeamSelectionViewModel {
 }
 
 @Composable
-private fun rememberTeamSelectionActions(
+internal fun rememberTeamSelectionActions(
     viewModel: TeamSelectionViewModel,
-    state: TeamSelectionViewModel.State,
-    onAwayTeamSelect: (AnyTeam) -> Unit,
-    onHomeTeamSelect: (AnyTeam) -> Unit,
+    matchup: Matchup,
+    onMatchupSelect: (Matchup) -> Unit,
+    onDone: () -> Unit,
 ): TeamSelectionActions =
-    remember(
-        viewModel,
-        state.activeSlot,
-        onAwayTeamSelect,
-        onHomeTeamSelect,
-    ) {
+    remember(viewModel, matchup, onMatchupSelect, onDone) {
         TeamSelectionActions(
             dispatch = viewModel::dispatch,
             onTeamSelect = { team ->
-                val slot = state.activeSlot
-                if (slot != null) {
-                    viewModel.dispatch(TeamSelectionViewModel.Intent.FinishSelection(slot))
-                    when (slot) {
-                        TeamSlot.Away -> onAwayTeamSelect(team)
-                        TeamSlot.Home -> onHomeTeamSelect(team)
+                val edit = viewModel.uiState.value.edit
+                if (edit != null) {
+                    val selection = edit.complete(matchup, team)
+                    if (selection != null) {
+                        onMatchupSelect(selection)
+                        viewModel.dispatch(TeamSelectionViewModel.Intent.CancelEdit)
+                    } else if (edit.pendingOpponent == null) {
+                        viewModel.dispatch(TeamSelectionViewModel.Intent.RequestOpponent(edit.switchLeague(team)))
                     }
                 }
             },
             onGameSelect = { game ->
-                onAwayTeamSelect(game.away)
-                onHomeTeamSelect(game.home)
-                viewModel.dispatch(TeamSelectionViewModel.Intent.ResetSession)
+                if (game.away.canPlayAgainst(game.home)) {
+                    onMatchupSelect(Matchup(game.away, game.home))
+                    onDone()
+                }
             },
         )
     }
-
-@Composable
-fun TeamSelectionScreen(
-    awayTeam: AnyTeam,
-    homeTeam: AnyTeam,
-    onAwayTeamSelect: (AnyTeam) -> Unit,
-    onHomeTeamSelect: (AnyTeam) -> Unit,
-    resetSignal: Int,
-    modifier: Modifier = Modifier,
-) {
-    val viewModel = rememberTeamSelectionViewModel()
-    LaunchedEffect(awayTeam, homeTeam) {
-        viewModel.dispatch(TeamSelectionViewModel.Intent.UpdateTeams(awayTeam, homeTeam))
-    }
-    LaunchedEffect(resetSignal) {
-        viewModel.dispatch(TeamSelectionViewModel.Intent.ResetSession)
-    }
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val actions =
-        rememberTeamSelectionActions(
-            viewModel = viewModel,
-            state = state,
-            onAwayTeamSelect = onAwayTeamSelect,
-            onHomeTeamSelect = onHomeTeamSelect,
-        )
-
-    TeamSelectionScreenContent(
-        awayTeam = awayTeam,
-        homeTeam = homeTeam,
-        state = state,
-        actions = actions,
-        modifier = modifier,
-    )
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -534,6 +423,7 @@ internal fun TeamSelectionScreenContent(
     state: TeamSelectionViewModel.State,
     actions: TeamSelectionActions,
     modifier: Modifier = Modifier,
+    onDone: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val reportLocationPermission = {
@@ -556,17 +446,15 @@ internal fun TeamSelectionScreenContent(
         }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { reportLocationPermission() }
     val scrollState = rememberMatchupScrollState(editingTeam = state.activeSlot != null)
+    val opponent = state.edit?.pendingOpponent
     val activeQuery = state.activeQuery
     val groupedMatches = state.groupedMatches
     val barEntries =
         remember(
             awayTeam,
             homeTeam,
-            state.awayQuery,
-            state.homeQuery,
-            state.awayCleared,
-            state.homeCleared,
-            state.activeSlot,
+            activeQuery,
+            state.edit,
         ) {
             teamSelectionBarEntries(
                 awayTeam = awayTeam,
@@ -580,7 +468,12 @@ internal fun TeamSelectionScreenContent(
             modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                .imePadding(),
+                .imePadding()
+                .pointerInput(state.activeSlot) {
+                    if (state.activeSlot != null) {
+                        detectTapGestures { actions.dispatch(TeamSelectionViewModel.Intent.CancelEdit) }
+                    }
+                },
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             CollapsingMatchupHeader(
@@ -599,7 +492,15 @@ internal fun TeamSelectionScreenContent(
                     top = 18.dp,
                     bottom = 160.dp,
                 )
-            val showSearchResults = groupedMatches.isNotEmpty() || activeQuery.isNotBlank()
+            if (opponent != null) {
+                Text(
+                    text = stringResource(R.string.choose_opponent, opponent.league.name),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 20.dp, top = 12.dp),
+                )
+            }
+            val showSearchResults = state.activeSlot != null
             Crossfade(
                 targetState = showSearchResults,
                 modifier = Modifier.weight(1f),
@@ -618,16 +519,37 @@ internal fun TeamSelectionScreenContent(
                         nearbyGames = state.nearbyGames,
                         locationPermissionGranted = state.locationPermissionGranted,
                         onRequestLocationPermission = requestLocationPermission,
-                        onGameSelect = { game ->
-                            actions.onGameSelect(game)
-                            scrollState.expand()
-                        },
+                        onGameSelect = actions.onGameSelect,
                         listState = scrollState.games,
                         modifier = Modifier.nestedScroll(scrollState.connection),
                         contentPadding = contentPadding,
                     )
                 }
             }
+        }
+        AnimatedVisibility(
+            visible = onDone != null && state.activeSlot == null,
+            modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp),
+            enter = fadeIn() + scaleIn(),
+            exit = fadeOut() + scaleOut(),
+        ) {
+            val expanded by remember(scrollState) {
+                derivedStateOf {
+                    val games = scrollState.games
+                    if (games.canScrollBackward) games.lastScrolledBackward else scrollState.header.collapsedFraction < 0.5f
+                }
+            }
+            val description = stringResource(R.string.matchup_done_description)
+            ExtendedFloatingActionButton(
+                onClick = { onDone?.invoke() },
+                modifier = Modifier.semantics { contentDescription = description },
+                expanded = expanded,
+                shape = RoundedCornerShape(16.dp),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                icon = { Icon(Icons.Default.Check, contentDescription = null) },
+                text = { Text(stringResource(R.string.matchup_done)) },
+            )
         }
     }
 }
@@ -751,12 +673,10 @@ private fun TeamSelectionBar(
     val primary = colors.primary
     val surface = colors.surfaceContainerHigh
     val muted = colors.onSurfaceVariant
-    val textColor = colors.onSurface
     val team = entry.team
     val label = stringResource(entry.labelRes)
     val query = entry.query
     val isActive = entry.isActive
-    val isCleared = entry.isCleared
     val slot = entry.slot
     val onQueryChange =
         remember(actions, slot) {
@@ -767,8 +687,6 @@ private fun TeamSelectionBar(
             { actions.dispatch(TeamSelectionViewModel.Intent.Activate(slot)) }
         }
     val focusRequester = remember { FocusRequester() }
-    val isSearching = isActive && query.isNotBlank()
-    val showSearchPlaceholder = isCleared && isActive
     val trailingIconModifier = remember { Modifier.size(32.dp) }
 
     val cardColor = if (isActive) surface else surface.copy(alpha = 0.92f)
@@ -821,19 +739,6 @@ private fun TeamSelectionBar(
                         )
                     val textStyle = textStyleBase.withFontWidth(fontWidth)
 
-                    val showPlaceholderBadge = showSearchPlaceholder || isSearching
-                    val placeholderText =
-                        if (showSearchPlaceholder) {
-                            stringResource(R.string.team_search_placeholder)
-                        } else {
-                            team.name
-                        }
-                    val placeholderColor =
-                        when {
-                            showSearchPlaceholder -> muted.copy(alpha = 0.7f)
-                            isActive -> textColor.copy(alpha = 0.6f)
-                            else -> textColor
-                        }
                     if (isActive) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -843,13 +748,13 @@ private fun TeamSelectionBar(
                             TeamAbbreviationBadge(
                                 team = team,
                                 size = TeamSelectionBadgeSize,
-                                isEmpty = showPlaceholderBadge,
+                                isEmpty = true,
                             )
                             TeamSearchField(
                                 query = query,
                                 textStyle = textStyle,
-                                placeholder = placeholderText,
-                                placeholderColor = placeholderColor,
+                                placeholder = stringResource(R.string.team_search_placeholder),
+                                placeholderColor = muted.copy(alpha = 0.7f),
                                 fontWidth = fontWidth,
                                 onQueryChange = onQueryChange,
                                 focusRequester = focusRequester,
@@ -872,9 +777,9 @@ private fun TeamSelectionBar(
                 when {
                     isActive -> {
                         CloseIconButton(
-                            contentDescription = stringResource(R.string.clear_team_content_description),
+                            contentDescription = stringResource(R.string.cancel_team_search),
                             tint = primary,
-                            onClick = { actions.dispatch(TeamSelectionViewModel.Intent.ClearTeam(slot)) },
+                            onClick = { actions.dispatch(TeamSelectionViewModel.Intent.CancelEdit) },
                             background = primary.copy(alpha = 0.16f),
                             modifier = trailingIconModifier,
                         )
@@ -940,11 +845,6 @@ private fun TeamSearchField(
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
-    }
-    LaunchedEffect(query) {
-        if (query != fieldValue.text) {
-            fieldValue = TextFieldValue(query, selection = TextRange(query.length))
-        }
     }
     BasicTextField(
         value = fieldValue,
@@ -1120,26 +1020,13 @@ private fun TeamSelectionPreviewHomeSelectedSearchAway() {
 
 @PreviewLightDark
 @Composable
-private fun TeamSelectionPreviewSearchPlaceholder() {
-    PlayerNumberTheme {
-        TeamSelectionBarsPreviewContent(
-            awayTeam = MlbTeamRefs.TOR,
-            homeTeam = MlbTeamRefs.NYY,
-            activeSlot = TeamSlot.Away,
-            awayCleared = true,
-        )
-    }
-}
-
-@PreviewLightDark
-@Composable
 private fun TeamSelectionPreviewSearchingWithQuery() {
     PlayerNumberTheme {
         TeamSelectionBarsPreviewContent(
             awayTeam = MlbTeamRefs.TOR,
             homeTeam = MlbTeamRefs.NYY,
             activeSlot = TeamSlot.Away,
-            awayQuery = "Tor",
+            query = "Tor",
         )
     }
 }
@@ -1149,19 +1036,13 @@ private fun TeamSelectionBarsPreviewContent(
     awayTeam: AnyTeam,
     homeTeam: AnyTeam,
     activeSlot: TeamSlot?,
-    awayQuery: String = "",
-    homeQuery: String = "",
-    awayCleared: Boolean = false,
-    homeCleared: Boolean = false,
+    query: String = "",
 ) {
     val colors = MaterialTheme.colorScheme
     val state =
         TeamSelectionViewModel.State(
-            awayQuery = awayQuery,
-            homeQuery = homeQuery,
-            awayCleared = awayCleared,
-            homeCleared = homeCleared,
-            activeSlot = activeSlot,
+            edit = activeSlot?.let { MatchupEdit(it) },
+            activeQuery = query,
         )
     Column(
         modifier =
@@ -1192,17 +1073,15 @@ private fun teamSelectionBarEntries(
         TeamSelectionBarEntry(
             slot = TeamSlot.Away,
             labelRes = R.string.away_team_label,
-            team = awayTeam,
-            query = state.awayQuery,
-            isActive = state.isAwayActive,
-            isCleared = state.awayCleared,
+            team = state.edit?.pendingOpponent?.takeIf { state.activeSlot == TeamSlot.Home } ?: awayTeam,
+            query = state.activeQuery,
+            isActive = state.activeSlot == TeamSlot.Away,
         ),
         TeamSelectionBarEntry(
             slot = TeamSlot.Home,
             labelRes = R.string.home_team_label,
-            team = homeTeam,
-            query = state.homeQuery,
-            isActive = state.isHomeActive,
-            isCleared = state.homeCleared,
+            team = state.edit?.pendingOpponent?.takeIf { state.activeSlot == TeamSlot.Away } ?: homeTeam,
+            query = state.activeQuery,
+            isActive = state.activeSlot == TeamSlot.Home,
         ),
     )

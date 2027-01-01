@@ -1,5 +1,6 @@
 package ca.amandeep.playernumber.ui.main
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -17,11 +18,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,11 +30,13 @@ import androidx.navigation3.ui.NavDisplay
 import ca.amandeep.playernumber.PlayerNumberViewModel
 import ca.amandeep.playernumber.R
 import ca.amandeep.playernumber.data.AnyTeam
+import ca.amandeep.playernumber.data.Matchup
 import ca.amandeep.playernumber.ui.jersey.PlayerNumberScreen
 import ca.amandeep.playernumber.ui.matchup.TeamSelectionActions
-import ca.amandeep.playernumber.ui.matchup.TeamSelectionScreen
 import ca.amandeep.playernumber.ui.matchup.TeamSelectionScreenContent
 import ca.amandeep.playernumber.ui.matchup.TeamSelectionViewModel
+import ca.amandeep.playernumber.ui.matchup.rememberTeamSelectionActions
+import ca.amandeep.playernumber.ui.matchup.rememberTeamSelectionViewModel
 import ca.amandeep.playernumber.ui.utils.SingleLineHeightStyle
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
@@ -70,8 +72,7 @@ fun MainScreen(
             }
         }
     val playerNumberState by viewModel.uiState.collectAsStateWithLifecycle()
-    val awayTeam by viewModel.awayTeam.collectAsStateWithLifecycle()
-    val homeTeam by viewModel.homeTeam.collectAsStateWithLifecycle()
+    val matchup by viewModel.matchup.collectAsStateWithLifecycle()
 
     NavDisplay(
         backStack = backStack,
@@ -81,10 +82,8 @@ fun MainScreen(
             entryProvider {
                 entry<MainDestination.Matchup> {
                     MatchupDestination(
-                        awayTeam = awayTeam,
-                        homeTeam = homeTeam,
-                        onAwayTeamSelect = viewModel::updateAwayTeam,
-                        onHomeTeamSelect = viewModel::updateHomeTeam,
+                        matchup = matchup,
+                        onMatchupSelect = viewModel::updateMatchup,
                         onDismiss = closeMatchup,
                     )
                 }
@@ -106,33 +105,34 @@ fun MainScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MatchupDestination(
-    awayTeam: AnyTeam,
-    homeTeam: AnyTeam,
-    onAwayTeamSelect: (AnyTeam) -> Unit,
-    onHomeTeamSelect: (AnyTeam) -> Unit,
+    matchup: Matchup,
+    onMatchupSelect: (Matchup) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val initialAway = remember { awayTeam }
-    val initialHome = remember { homeTeam }
-    val resetCounter = remember { mutableIntStateOf(0) }
-    val onResetTeams =
-        rememberUpdatedState {
-            onAwayTeamSelect(initialAway)
-            onHomeTeamSelect(initialHome)
-            resetCounter.intValue += 1
-        }
+    val initial = remember { matchup }
+    val viewModel = rememberTeamSelectionViewModel()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val actions = rememberTeamSelectionActions(viewModel, matchup, onMatchupSelect, onDismiss)
+    val cancelEdit = { viewModel.dispatch(TeamSelectionViewModel.Intent.CancelEdit) }
+    DisposableEffect(viewModel) {
+        onDispose { cancelEdit() }
+    }
+    BackHandler(enabled = state.activeSlot != null, onBack = cancelEdit)
     MatchupDestinationScaffold(
-        onDismiss = onDismiss,
-        onResetTeams = { onResetTeams.value.invoke() },
+        onDismiss = if (state.activeSlot != null) cancelEdit else onDismiss,
+        onResetTeams = {
+            cancelEdit()
+            onMatchupSelect(initial)
+        },
         modifier = modifier,
     ) { innerPadding ->
-        TeamSelectionScreen(
-            awayTeam = awayTeam,
-            homeTeam = homeTeam,
-            onAwayTeamSelect = onAwayTeamSelect,
-            onHomeTeamSelect = onHomeTeamSelect,
-            resetSignal = resetCounter.intValue,
+        TeamSelectionScreenContent(
+            awayTeam = matchup.away,
+            homeTeam = matchup.home,
+            state = state,
+            actions = actions,
+            onDone = onDismiss.takeIf { matchup != initial },
             modifier = Modifier.padding(innerPadding),
         )
     }
